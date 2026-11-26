@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mera Transporter | Rider App</title>
+<style>
+:root{--navy:#102b3f;--teal:#087f72;--bg:#f1f5f9;--ink:#172033;--muted:#64748b}
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#073b4c,#087f72);color:white;padding:20px 16px 25px}
+header h1{margin:0;font-size:23px}header p{margin:7px 0 0;color:#d1fae5}
+main{max-width:900px;margin:auto;padding:15px}
+.panel,.card{background:white;border-radius:16px;padding:16px;margin:0 0 15px;box-shadow:0 4px 16px #0000000c}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:#475569;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:white;font-size:15px;color:#172033}
+textarea{min-height:75px;resize:vertical}
+button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:bold;cursor:pointer}
+.primary{background:#087f72;color:white}.blue{background:#2563eb;color:white}.green{background:#16a34a;color:white}.purple{background:#7c3aed;color:white}.gray{background:#e2e8f0;color:#1e293b}.danger{background:#fee2e2;color:#991b1b}
+.full{width:100%;margin-top:10px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:15px}
+.stat{border-radius:14px;padding:14px;color:white;background:#2563eb}.stat:nth-child(2){background:#ea580c}.stat:nth-child(3){background:#7c3aed}.stat:nth-child(4){background:#059669}
+.stat b{display:block;font-size:25px;margin-bottom:4px}.stat span{font-size:12px}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e2e8f0;color:#334155}.tabs button.active{background:#087f72;color:white}
+.booking{border:1px solid #e2e8f0;border-left:5px solid #0d9488;border-radius:13px;padding:14px;margin:12px 0}
+.booking-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.badge{font-size:11px;border-radius:20px;padding:6px 9px;background:#fef3c7;color:#92400e;font-weight:bold}
+.badge.done{background:#dcfce7;color:#166534}.badge.open{background:#dbeafe;color:#1d4ed8}
+.info{background:#f8fafc;padding:11px;border-radius:10px;margin-top:10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+.notice{padding:11px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.5;margin-bottom:12px}
+.error{background:#fef2f2;color:#991b1b}.success{background:#ecfdf5;color:#065f46}
+#recaptcha-container{margin-top:10px}
+hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
+footer{text-align:center;color:#94a3b8;font-size:12px;padding:15px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🚚 Mera Transporter</h1><p>Rider & Delivery Partner App</p></header>
+<main>
+  <section id="loginPanel" class="panel">
+    <h2>📱 Rider / Admin Login</h2>
+    <div class="notice">अपने मोबाइल नंबर से OTP लेकर लॉगिन करें। भारत के नंबर के लिए +91 अपने आप जोड़ा जाएगा।</div>
+    <label>मोबाइल नंबर</label><input id="phone" inputmode="numeric" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10">
+    <div id="recaptcha-container"></div>
+    <button id="sendOtp" class="primary full">OTP भेजें</button>
+    <div id="otpArea" class="hidden">
+      <label>SMS में आया OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
+      <button id="verifyOtp" class="green full">Verify करके Login करें</button>
+    </div>
+    <div id="loginMessage" class="notice hidden"></div>
+  </section>
+
+  <section id="appPanel" class="hidden">
+    <div class="panel row">
+      <div><b id="welcome">नमस्ते</b><div class="small" id="roleLabel"></div></div>
+      <button id="logout" class="gray">Logout</button>
+    </div>
+
+    <div id="riderArea" class="hidden">
+      <div class="stats">
+        <div class="stat"><b id="totalCount">0</b><span>मेरी Bookings</span></div>
+        <div class="stat"><b id="openCount">0</b><span>Available Orders</span></div>
+        <div class="stat"><b id="activeCount">0</b><span>Active Deliveries</span></div>
+        <div class="stat"><b id="doneCount">0</b><span>Delivered</span></div>
+      </div>
+      <div class="panel">
+        <div class="small">Delivered Bookings का कुल किराया</div>
+        <h2 id="earningTotal">₹0</h2>
+      </div>
+      <div class="tabs">
+        <button class="active" data-filter="all">मेरी Bookings</button>
+        <button data-filter="open">Available Orders</button>
+        <button data-filter="active">Active</button>
+        <button data-filter="done">Completed</button>
+      </div>
+      <div id="riderBookings"></div>
+    </div>
+
+    <div id="adminArea" class="hidden">
+      <div class="notice success">Admin Panel: यहाँ से Rider को Booking assign करें या सभी Riders के लिए Available Order डालें।</div>
+      <section class="panel">
+        <h2>➕ नई Booking बनाएं</h2>
+        <label>Customer का नाम</label><input id="customerName" placeholder="Customer name">
+        <label>Customer मोबाइल (10 अंक)</label><input id="customerPhone" inputmode="numeric" maxlength="10" placeholder="Customer mobile">
+        <label>Pickup Address</label><textarea id="pickup" placeholder="Pickup का पूरा पता"></textarea>
+        <label>Delivery Address</label><textarea id="drop" placeholder="Drop का पूरा पता"></textarea>
+        <div class="row">
+          <div><label>किराया (₹)</label><input id="fare" type="number" min="0" placeholder="जैसे 500"></div>
+          <div><label>दूरी (KM)</label><input id="distance" type="number" min="0" step="0.1" placeholder="जैसे 12"></div>
+        </div>
+        <label>सामान / वजन</label><input id="goods" placeholder="जैसे 5 Carton / 300 KG">
+        <label>किस Rider को दें?</label><select id="riderSelect"><option value="">सभी Riders के लिए Available रखें</option></select>
+        <button id="createBooking" class="primary full">Booking Create करें</button>
+        <div id="adminMessage" class="notice hidden"></div>
+      </section>
+      <section class="panel">
+        <h2>📋 सभी Bookings</h2>
+        <div id="adminBookings"></div>
+      </section>
+      <section class="panel">
+        <h2>👥 Rider List</h2>
+        <div id="riderDirectory"></div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer>Mera Transporter © 2026</footer>
+
+<!-- Firebase config भरने के बाद ही Online Login/Database चलेगा -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Firebase Console से अपनी असली config यहाँ डालें */
+const firebaseConfig = {
+  apiKey: "AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",
+  authDomain: "mera-transporter-65126.firebaseapp.com",
+  projectId: "mera-transporter-65126",
+  storageBucket: "mera-transporter-65126.firebasestorage.app",
+  messagingSenderId: "2151147950",
+  appId: "1:2151147950:web:130d74af091ea35581803f",
+  measurementId: "G-45GVXXDK1Q"
+};
+
+let auth, db, confirmationResult, currentUser, currentProfile;
+let unsubscribeBookings = null;
+let allAssigned = [], allOpen = [], allAdmin = [];
+let activeFilter = "all";
+const $ = id => document.getElementById(id);
+const configured = firebaseConfig.apiKey !== "PASTE_API_KEY" &&
+                   firebaseConfig.projectId !== "YOUR_PROJECT_ID";
+
+function message(id, text, error=false) {
+  const el=$(id); el.textContent=text; el.classList.remove("hidden","error","success");
+  el.classList.add(error?"error":"success");
+}
+function normalizePhone(v){return "+91"+String(v).replace(/\D/g,"").slice(-10);}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function rupees(v){return "₹"+(Number(v)||0).toLocaleString("en-IN");}
+function isActive(s){return ["Pickup Reached","Picked Up","In Transit"].includes(s);}
+
+if(configured){
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth(); db=firebase.firestore();
+  auth.useDeviceLanguage();
+  auth.onAuthStateChanged(async user=>{
+    if(user) {
+      try { await enterApp(user); }
+      catch(e) {
+        console.error("App start error:", e);
+        message("loginMessage", "Login हो गया, लेकिन profile/database खुल नहीं पाया: " + (e.message || e), true);
+        showLogin();
+      }
+    } else showLogin();
+  });
+}else{
+  message("loginMessage","पहले README में दिए गए Firebase Setup को पूरा करके इस HTML में Firebase Config डालें। अभी Online Login चालू नहीं है।",true);
+}
+
+function showLogin(){
+  $("loginPanel").classList.remove("hidden"); $("appPanel").classList.add("hidden");
+}
+async function sendOTP(){
+  const phone=$("phone").value.trim();
+  if(!/^\d{10}$/.test(phone)){message("loginMessage","सही 10 अंकों का मोबाइल नंबर डालें।",true);return;}
+  try{
+    if(!window.recaptchaVerifier){
+      window.recaptchaVerifier=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"normal"});
+      await window.recaptchaVerifier.render();
+    }
+    confirmationResult=await auth.signInWithPhoneNumber(normalizePhone(phone),window.recaptchaVerifier);
+    $("otpArea").classList.remove("hidden");
+    message("loginMessage","OTP भेज दिया गया है। SMS में आया OTP डालें।");
+  }catch(e){message("loginMessage",e.message,true);if(window.recaptchaVerifier){window.recaptchaVerifier.clear();window.recaptchaVerifier=null;}}
+}
+async function verifyOTP(){
+  try{
+    if(!confirmationResult)throw new Error("पहले OTP भेजें।");
+    await confirmationResult.confirm($("otp").value.trim());
+  }catch(e){message("loginMessage","OTP Verify नहीं हुआ: "+e.message,true);}
+}
+async function enterApp(user){
+  currentUser=user;
+  const ref=db.collection("users").doc(user.uid);
+  let snap=await ref.get();
+  if(!snap.exists){
+    await ref.set({name:"Rider",phone:user.phoneNumber||"",role:"rider",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    snap=await ref.get();
+  }
+  currentProfile=snap.data();
+  if(!currentProfile.role)currentProfile.role="rider";
+  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");
+  $("welcome").textContent="नमस्ते, "+(currentProfile.name||"Rider");
+  $("roleLabel").textContent=currentProfile.role==="admin"?"Administrator":"Delivery Partner";
+  $("riderArea").classList.toggle("hidden",currentProfile.role==="admin");
+  $("adminArea").classList.toggle("hidden",currentProfile.role!=="admin");
+  await publishRiderProfile();
+  startBookingListener();
+  if(currentProfile.role==="admin")loadRiderDirectory();
+}
+async function publishRiderProfile(){
+  if(currentProfile.role==="admin")return;
+  await db.collection("riders").doc(currentUser.uid).set({
+    uid:currentUser.uid,name:currentProfile.name||"Rider",
+    phone:currentUser.phoneNumber||currentProfile.phone||"",
+    vehicle:currentProfile.vehicle||"",updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true});
+}
+function startBookingListener(){
+  if(unsubscribeBookings)unsubscribeBookings();
+  if(currentProfile.role==="admin"){
+    unsubscribeBookings=db.collection("bookings").orderBy("createdAt","desc").onSnapshot(s=>{
+      allAdmin=s.docs.map(d=>({id:d.id,...d.data()}));renderAdminBookings();
+    },e=>console.error(e));
+  }else{
+    const q1=db.collection("bookings").where("assignedTo","==",currentUser.uid);
+    const q2=db.collection("bookings").where("status","==","Available");
+    let a=[],o=[];
+    const render=()=>{allAssigned=a;allOpen=o;renderRider();};
+    const unsub1=q1.onSnapshot(s=>{a=s.docs.map(d=>({id:d.id,...d.data()}));render();},e=>message("loginMessage","Assigned bookings load नहीं हुईं: "+e.message,true));
+    const unsub2=q2.onSnapshot(s=>{o=s.docs.map(d=>({id:d.id,...d.data()}));render();},e=>message("loginMessage","Available orders load नहीं हुए: "+e.message,true));
+    unsubscribeBookings=()=>{unsub1();unsub2();};
+  }
+}
+function renderRider(){
+  const active=allAssigned.filter(b=>isActive(b.status)).length;
+  const done=allAssigned.filter(b=>b.status==="Delivered").length;
+  const earning=allAssigned.filter(b=>b.status==="Delivered").reduce((s,b)=>s+(Number(b.fare)||0),0);
+  $("totalCount").textContent=allAssigned.length;
+  $("openCount").textContent=allOpen.length;
+  $("activeCount").textContent=active;
+  $("doneCount").textContent=done;
+  $("earningTotal").textContent=rupees(earning);
+  let list=activeFilter==="open"?allOpen:
+    activeFilter==="active"?allAssigned.filter(b=>isActive(b.status)):
+    activeFilter==="done"?allAssigned.filter(b=>b.status==="Delivered"):allAssigned;
+  $("riderBookings").innerHTML=list.length?list.map(cardHTML).join(""):'<div class="panel">इस सेक्शन में अभी कोई Booking नहीं है।</div>';
+}
+function cardHTML(b){
+  const open=b.status==="Available";
+  const status=b.status||"Assigned";
+  const badge=status==="Delivered"?"done":open?"open":"";
+  return `<article class="booking">
+    <div class="booking-top"><b>Booking #${safe(b.bookingNo||b.id.slice(0,7))}</b><span class="badge ${badge}">${safe(status)}</span></div>
+    <div class="info"><b>👤 Customer:</b> ${safe(b.customerName)}<br><b>📞 Mobile:</b> ${safe(b.customerPhone||"नहीं दिया")}<br><b>💰 Fare:</b> ${rupees(b.fare)}<br><b>📏 Distance:</b> ${safe(b.distance||"—")} KM<br><b>📦 Goods:</b> ${safe(b.goods||"—")}</div>
+    <div class="info"><b>📍 Pickup</b><br>${safe(b.pickup)}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.pickup||"")}">Pickup Map खोलें</a></div>
+    <div class="info"><b>🏁 Delivery</b><br>${safe(b.drop)}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.drop||"")}">Delivery Map खोलें</a></div>
+    <div class="actions">
+      ${b.customerPhone?`<a href="tel:${safe(b.customerPhone)}"><button class="blue full">📞 Call</button></a>`:""}
+      ${b.customerPhone?`<a target="_blank" rel="noopener" href="https://wa.me/${String(b.customerPhone).replace(/\D/g,"")}?text=${encodeURIComponent("Namaste, Mera Transporter se aapki delivery ke liye call kar raha hoon.")}"><button class="green full">WhatsApp</button></a>`:""}
+    </div>
+    ${open?`<button class="primary full" onclick="acceptBooking('${b.id}')">इस Booking को Accept करें</button>`:
+      `<label>Delivery Status</label><select ${status==="Delivered"?"disabled":""} onchange="changeStatus('${b.id}',this.value)">
+       ${["Assigned","Pickup Reached","Picked Up","In Transit","Delivered"].map(s=>`<option ${status===s?"selected":""}>${s}</option>`).join("")}
+      </select>`}
+  </article>`;
+}
+async function acceptBooking(id){
+  try{
+    const ref=db.collection("bookings").doc(id);
+    await db.runTransaction(async tx=>{
+      const s=await tx.get(ref);if(!s.exists||s.data().status!=="Available")throw new Error("यह Booking किसी दूसरे Rider ने Accept कर ली है।");
+      tx.update(ref,{assignedTo:currentUser.uid,riderName:currentProfile.name||"Rider",riderPhone:currentUser.phoneNumber||"",status:"Assigned",acceptedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    alert("Booking Accept हो गई!");
+  }catch(e){alert(e.message);}
+}
+async function changeStatus(id,status){
+  const allowed=["Assigned","Pickup Reached","Picked Up","In Transit","Delivered"];
+  if(!allowed.includes(status))return;
+  try{await db.collection("bookings").doc(id).update({status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
+  catch(e){alert("Status update नहीं हुआ: "+e.message);}
+}
+async function loadRiderDirectory(){
+  const s=await db.collection("riders").get();
+  const riders=s.docs.map(d=>({id:d.id,...d.data()}));
+  $("riderSelect").innerHTML='<option value="">सभी Riders के लिए Available रखें</option>'+
+    riders.map(r=>`<option value="${safe(r.uid||r.id)}">${safe(r.name)} — ${safe(r.phone||"")}</option>`).join("");
+  $("riderDirectory").innerHTML=riders.length?riders.map(r=>`<div class="info"><b>${safe(r.name)}</b><br>${safe(r.phone)}<br><span class="small">Rider UID: ${safe(r.uid||r.id)}</span></div>`).join(""):"अभी कोई Rider Login नहीं हुआ है।";
+}
+async function createBooking(){
+  const name=$("customerName").value.trim(),phone=$("customerPhone").value.trim();
+  const pickup=$("pickup").value.trim(),drop=$("drop").value.trim(),fare=Number($("fare").value);
+  if(!name||!/^\d{10}$/.test(phone)||!pickup||!drop||!Number.isFinite(fare)||fare<0){message("adminMessage","Customer name, सही 10 अंकों का मोबाइल, Pickup, Drop और सही Fare भरें।",true);return;}
+  const riderUid=$("riderSelect").value;
+  const data={
+    customerName:name,customerPhone:"+91"+phone,pickup,drop,fare,
+    distance:Number($("distance").value)||0,goods:$("goods").value.trim(),
+    assignedTo:riderUid||null,status:riderUid?"Assigned":"Available",
+    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+    createdBy:currentUser.uid
+  };
+  try{
+    await db.collection("bookings").add(data);
+    ["customerName","customerPhone","pickup","drop","fare","distance","goods"].forEach(id=>$(id).value="");
+    $("riderSelect").value="";
+    message("adminMessage",riderUid?"Booking Rider को Assign हो गई।":"Available Booking सभी Riders को दिखेगी।");
+  }catch(e){message("adminMessage","Booking नहीं बनी: "+e.message,true);}
+}
+function renderAdminBookings(){
+  $("adminBookings").innerHTML=allAdmin.length?allAdmin.map(b=>`<div class="info">
+    <b>${safe(b.customerName)}</b> — ${rupees(b.fare)}<br>
+    ${safe(b.pickup)} → ${safe(b.drop)}<br>
+    Status: <b>${safe(b.status)}</b><br>
+    Rider: ${safe(b.riderName||"अभी Assign नहीं")}<br>
+    <span class="small">Booking ID: ${safe(b.id)}</span>
+  </div>`).join(""):"अभी कोई Booking नहीं है।";
+}
+$("sendOtp").addEventListener("click",sendOTP);
+$("verifyOtp").addEventListener("click",verifyOTP);
+$("logout").addEventListener("click",async()=>{if(unsubscribeBookings)unsubscribeBookings();await auth.signOut();});
+$("createBooking").addEventListener("click",createBooking);
+document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+  activeFilter=btn.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===btn));
+  renderRider();
+}));
+</script>
+</body>
+</html>
