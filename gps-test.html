@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mera Transporter - GPS Test</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0b1422;color:#eef4ff;margin:0;padding:22px}
+.card{max-width:520px;margin:25px auto;background:#142238;border:1px solid #2b405e;border-radius:16px;padding:22px}
+h2{margin-top:0;color:#fff} p{line-height:1.5;color:#c8d5e7}
+button{width:100%;padding:15px;border:0;border-radius:10px;background:#2585ff;color:white;font-size:17px;font-weight:bold}
+.result{margin-top:18px;padding:14px;background:#0b1729;border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.small{font-size:13px;color:#9fb0c7}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>📍 Mera Transporter — GPS Test</h2>
+<p>Is page par sirf phone ka GPS test hoga. Firebase ya address search ka use nahi hai.</p>
+<p><b>Step:</b> Neeche button dabao. Chrome permission maange to <b>Allow</b> dabana.</p>
+<button onclick="testGPS()">GPS TEST KARO</button>
+<div class="result" id="result">Abhi test shuru nahi hua hai.</div>
+<p class="small">Is test ko GitHub Pages ke https:// address par kholna zaroori hai. OneCompiler preview par test mat karna.</p>
+</div>
+<script>
+function show(message){document.getElementById('result').textContent=message;}
+function testGPS(){
+ if(!window.isSecureContext){show("ERROR: Page HTTPS par nahi khula. GitHub Pages ka https:// link use karo.");return;}
+ if(!navigator.geolocation){show("ERROR: Is browser mein GPS/Geolocation support nahi mila.");return;}
+ show("GPS se location mangi ja rahi hai... 10-30 second intezar karo.");
+ navigator.geolocation.getCurrentPosition(function(pos){
+  const lat=pos.coords.latitude, lon=pos.coords.longitude, accuracy=Math.round(pos.coords.accuracy);
+  show("SUCCESS! Phone ka GPS kaam kar raha hai.\n\nLatitude: "+lat+"\nLongitude: "+lon+"\nAccuracy: lagbhag "+accuracy+" meter\n\nGoogle Maps link:\nhttps://www.google.com/maps?q="+lat+","+lon);
+ },function(err){
+  let reason="Unknown error";
+  if(err.code===1)reason="Permission denied: Chrome mein is site ki Location permission Allow karo.";
+  if(err.code===2)reason="Position unavailable: phone ko GPS location nahi mil rahi. Open sky ke paas dobara try karo.";
+  if(err.code===3)reason="Timeout: location milne mein der hui. 30 second baad dobara try karo.";
+  show("GPS TEST FAIL\n\n"+reason+"\n\nError code: "+err.code+"\nDetails: "+err.message);
+ },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+}
+</script>
+</body>
+</html>
