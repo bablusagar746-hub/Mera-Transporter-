@@ -1,52 +1,705 @@
-async function reverseGeocode(latitude, longitude) {
-  const url =
-    'https://nominatim.openstreetmap.org/reverse?' +
-    'format=jsonv2' +
-    '&addressdetails=1' +
-    '&zoom=18' +
-    '&lat=' + encodeURIComponent(latitude) +
-    '&lon=' + encodeURIComponent(longitude) +
-    '&accept-language=en';
 
-  const response = await fetch(url);
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08243d">
+<title>Mera Transporter | Customer Booking</title>
+<style>
+:root{--navy:#08243d;--navy2:#103c5d;--blue:#1677df;--cyan:#23b8c9;--ink:#13283b;--muted:#65788a;--line:#dce6ee;--bg:#f2f6fa;--green:#087d5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
+.top{background:linear-gradient(135deg,#071d32,#104e70);color:#fff;padding:22px 17px 27px}
+.topin{max-width:720px;margin:auto}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{height:45px;width:45px;border-radius:14px;background:linear-gradient(135deg,#1987ef,#26c6d3);display:grid;place-items:center;font-size:24px}
+.brand h1{font-size:20px;margin:0}
+.brand p{margin:3px 0 0;color:#c4d9e8;font-size:12px}
+.hero{margin-top:22px}
+.hero .eyebrow{font-size:10px;letter-spacing:1.5px;color:#83e6f0;font-weight:800}
+.hero h2{font-size:25px;margin:7px 0}
+.hero p{font-size:13px;color:#d3e3ee;line-height:1.5;margin:0}
+.wrap{max-width:720px;margin:-12px auto 0;padding:0 13px 35px}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;margin:13px 0;box-shadow:0 7px 22px #102d4410}
+.sect{font-size:16px;font-weight:800;margin:0 0 13px;display:flex;align-items:center;gap:9px}
+.n{width:26px;height:26px;border-radius:9px;background:#e5f2ff;color:#126ac2;display:grid;place-items:center;font-size:12px}
+label{display:block;font-size:12px;font-weight:700;color:#42576a;margin:12px 0 6px}
+input,textarea{width:100%;border:1px solid #cbd8e2;border-radius:10px;padding:12px 13px;background:#fbfdff;font:inherit;font-size:14px;color:#142b40;outline:none}
+input:focus,textarea:focus{border-color:#2786df;box-shadow:0 0 0 3px #2786df18}
+textarea{min-height:68px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+.btn{border:0;border-radius:11px;background:linear-gradient(90deg,#146bd0,#19a8c6);color:white;font-weight:800;font-size:14px;padding:13px 15px;width:100%;margin-top:12px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.light{background:#edf4fa;color:#17486d;border:1px solid #d5e4f0}
+.btn.green{background:#087d5b}
+.otp{display:none;margin-top:9px}
+.vehicle{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v{border:1.5px solid #d6e1ea;background:#fbfdff;border-radius:13px;padding:13px;cursor:pointer;text-align:left;color:var(--ink)}
+.v.active{border-color:#1680df;background:#eff7ff;box-shadow:inset 0 0 0 1px #1680df}
+.v b{display:block;font-size:13px}
+.v small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.v strong{display:block;color:#0876c9;font-size:16px;margin-top:9px}
+.fare{background:linear-gradient(120deg,#edf7ff,#effafa);border:1px solid #cde4f1;border-radius:13px;padding:14px;margin-top:13px}
+.faretop{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#476177}
+.amount{font-size:30px;font-weight:900;color:#0d385a;margin:7px 0}
+.amount small{font-size:12px;font-weight:500;color:#63798b}
+.notice{display:none;border-radius:11px;padding:12px;margin-top:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.notice.ok{display:block;background:#e9f8f1;color:#086044;border:1px solid #bce8d4}
+.notice.err{display:block;background:#fff0f0;color:#9b2525;border:1px solid #f2caca}
+.maplink{display:inline-block;margin-top:8px;color:#0876c9;font-size:12px;font-weight:700;text-decoration:none}
+.historyItem{padding:12px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+.pill{display:inline-block;background:#eaf3ff;color:#1765aa;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:800}
+.footer{text-align:center;color:#8293a2;font-size:11px;padding:18px}
+.hidden{display:none!important}
+#recaptcha-container{margin-top:8px;overflow:hidden}
+.muted{color:var(--muted);font-size:12px}
+.location-status{font-size:12px;margin-top:8px;line-height:1.6;color:#1765aa}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.vehicle{grid-template-columns:1fr}.hero h2{font-size:22px}.card{padding:15px}}
+</style>
+</head>
+<body>
 
-  if (!response.ok) {
-    throw new Error('Address service unavailable');
-  }
+<header class="top">
+<div class="topin">
+<div class="brand">
+<div class="logo">🚚</div>
+<div><h1>Mera Transporter</h1><p>Fast • Safe • Reliable Delivery</p></div>
+</div>
+<div class="hero">
+<div class="eyebrow">CUSTOMER BOOKING</div>
+<h2>सामान भेजना अब आसान</h2>
+<p>Pickup और Drop की जानकारी भरें, गाड़ी चुनें और अपनी बुकिंग सीधे Mera Transporter को भेजें।</p>
+</div>
+</div>
+</header>
 
-  const result = await response.json();
-  const a = result.address || {};
+<main class="wrap">
 
-  const parts = [
-    [a.house_number, a.road].filter(Boolean).join(' '),
-    a.neighbourhood || a.residential || a.quarter,
-    a.suburb || a.village || a.hamlet,
-    a.city || a.town || a.municipality,
-    a.county,
-    a.state,
-    a.postcode,
-    a.country
-  ];
+<section class="card" id="loginCard">
+<h3 class="sect"><span class="n">1</span> मोबाइल OTP Login</h3>
+<label>आपका मोबाइल नंबर</label>
+<input id="phone" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+<div id="recaptcha-container"></div>
+<button class="btn" id="sendOtp" type="button">OTP भेजें</button>
+<div class="otp" id="otpArea">
+<label>SMS में आया OTP</label>
+<input id="otp" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
+<button class="btn green" id="verifyOtp" type="button">Verify & Login</button>
+</div>
+<div id="loginMsg" class="notice"></div>
+<div class="hint">Firebase OTP Login. Firebase में सेट किए गए Test Phone Number के लिए निर्धारित Test Code इस्तेमाल करें।</div>
+</section>
 
-  const uniqueParts = [];
-  const seen = new Set();
+<div id="bookingApp" class="hidden">
 
-  parts.forEach(part => {
-    if (!part) return;
+<section class="card">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<div><b id="welcome">नमस्ते</b><div class="muted">आपका मोबाइल नंबर verify हो चुका है।</div></div>
+<button class="btn light" id="logout" type="button" style="width:auto;margin:0;padding:9px 13px">Logout</button>
+</div>
+</section>
 
-    const value = String(part).trim();
-    const key = value.toLowerCase();
+<form id="bookingForm">
 
-    if (value && !seen.has(key)) {
-      seen.add(key);
-      uniqueParts.push(value);
-    }
-  });
+<section class="card">
+<h3 class="sect"><span class="n">2</span> Customer Details</h3>
+<label>Customer Name</label>
+<input id="customerName" required placeholder="अपना पूरा नाम">
+<label>Customer Mobile</label>
+<input id="customerPhone" readonly>
+<div class="hint">Verified mobile number booking के साथ अपने-आप जुड़ेगा।</div>
+</section>
 
-  if (uniqueParts.length < 3) {
-    if (result.display_name) return result.display_name;
-    throw new Error('Complete address not found');
-  }
+<section class="card">
+<h3 class="sect"><span class="n">3</span> Pickup Details</h3>
+<label>Pickup Address</label>
+<textarea id="pickup" required placeholder="मकान नंबर, दुकान, गली, सेक्टर, शहर"></textarea>
+<button type="button" class="btn" id="getLocationBtn">📍 मेरी वर्तमान लोकेशन लें</button>
+<div id="locationStatus" class="location-status" aria-live="polite">GPS Location प्राप्त करने के लिए बटन दबाएँ।</div>
+<a class="maplink" id="pickupMap" target="_blank" rel="noopener" hidden>↗ Pickup को Google Maps पर देखें</a>
+<div class="hint">GPS पता मिलने के बाद मकान नंबर, फ्लैट नंबर और Landmark स्वयं जाँचें। पता सुधारने पर GPS Pin सुरक्षित रहेगा।</div>
+</section>
 
-  return uniqueParts.join(', ');
+<section class="card">
+<h3 class="sect"><span class="n">4</span> Delivery Details</h3>
+<label>Drop Address</label>
+<textarea id="drop" required placeholder="जहाँ सामान पहुँचाना है — पूरा पता"></textarea>
+<a class="maplink" id="dropMap" target="_blank" rel="noopener" hidden>↗ Drop को Google Maps पर देखें</a>
+<div class="grid">
+<div><label>Receiver Name</label><input id="receiverName" required placeholder="सामान लेने वाले का नाम"></div>
+<div><label>Receiver Mobile</label><input id="receiverPhone" required inputmode="numeric" maxlength="10" placeholder="10 digit mobile"></div>
+</div>
+<label>Receiver Address (अगर अलग हो)</label>
+<textarea id="receiverAddress" placeholder="वैकल्पिक पता / Landmark"></textarea>
+</section>
+
+<section class="card">
+<h3 class="sect"><span class="n">5</span> Vehicle & Fare</h3>
+<label>गाड़ी चुनें</label>
+<div class="vehicle">
+<button type="button" class="v active" id="ev"><b>EV Loader</b><small>अधिकतम वजन: 350 kg</small><strong>₹30 / km</strong></button>
+<button type="button" class="v" id="l5"><b>L5 EV Loader</b><small>अधिकतम वजन: 500 kg</small><strong>₹35 / km</strong></button>
+</div>
+<div class="grid">
+<div><label>सामान का वजन (kg)</label><input id="weight" type="number" min="1" step="1" required placeholder="जैसे 120"></div>
+<div><label>Pickup से Drop दूरी (km)</label><input id="distance" type="number" min="0.1" step="0.1" required placeholder="Google Maps की दूरी"></div>
+</div>
+<div class="hint">अभी Google Maps पर route खोलकर उसकी driving distance यहाँ भरें। Automatic route-distance के लिए Google Maps API key जोड़नी होगी।</div>
+<div class="fare">
+<div class="faretop"><span id="vehicleLabel">EV Loader</span><span id="rateLabel">₹30 / km</span></div>
+<div class="amount" id="fareAmount">₹200 <small>minimum fare</small></div>
+<div class="hint" id="fareNote">Minimum fare ₹200; उसके बाद ₹30/km के हिसाब से।</div>
+</div>
+<label>सामान की जानकारी</label>
+<input id="goods" placeholder="जैसे 4 carton, furniture, boxes (वैकल्पिक)">
+<button class="btn" id="submitBooking" type="submit">Confirm Booking</button>
+<div id="bookingMsg" class="notice"></div>
+</section>
+
+</form>
+
+<section class="card">
+<h3 class="sect"><span class="n">✓</span> मेरी Bookings</h3>
+<div class="hint">आपकी booking और उसका current status यहाँ दिखाई देगा।</div>
+<div id="myBookings" class="muted" style="margin-top:10px">Bookings load हो रही हैं…</div>
+</section>
+</div>
+
+<div class="footer">Mera Transporter © 2026</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+'use strict';
+
+const firebaseConfig = {
+apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",
+authDomain:"mera-transporter-65126.firebaseapp.com",
+projectId:"mera-transporter-65126",
+storageBucket:"mera-transporter-65126.firebasestorage.app",
+messagingSenderId:"2151147950",
+appId:"1:2151147950:web:130d74af091ea35581803f",
+measurementId:"G-45GVXXDK1Q"
+};
+
+let auth,db,recaptcha=null,confirmationResult=null,currentUser=null;
+let vehicleType='EV Loader';
+let myBookingUnsub=null;
+let pickupLatitude=null,pickupLongitude=null,pickupAccuracy=null;
+let automaticLocationAttempted=false;
+
+const $=id=>document.getElementById(id);
+const phone10=v=>String(v||'').replace(/\D/g,'').slice(-10);
+
+const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
+const rupees=v=>'₹'+(Number(v)||0).toLocaleString('en-IN');
+
+function showMsg(id,message,type='ok'){
+const e=$(id);
+e.textContent=message;
+e.className='notice '+(type==='err'?'err':'ok');
 }
+
+function hideMsg(id){
+$(id).className='notice';
+}
+
+function setMapLink(id,url){
+const e=$(id);
+if(url){
+e.href=url;
+e.hidden=false;
+}else{
+e.removeAttribute('href');
+e.hidden=true;
+}
+}
+
+function mapsLink(field,anchor){
+const value=$(field).value.trim();
+if(field==='pickup' && pickupLatitude!==null && pickupLongitude!==null){
+setMapLink(anchor,'https://www.google.com/maps?q='+pickupLatitude+','+pickupLongitude);
+return;
+}
+setMapLink(anchor,value?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(value):'');
+}
+
+// Manual address editing keeps GPS coordinates intact.
+$('pickup').addEventListener('input',()=>{
+mapsLink('pickup','pickupMap');
+});
+
+$('drop').addEventListener('input',()=>{
+mapsLink('drop','dropMap');
+});
+
+function chooseVehicle(value){
+vehicleType=value;
+$('ev').classList.toggle('active',value==='EV Loader');
+$('l5').classList.toggle('active',value==='L5 EV Loader');
+calculateFare();
+}
+
+$('ev').addEventListener('click',()=>chooseVehicle('EV Loader'));
+$('l5').addEventListener('click',()=>chooseVehicle('L5 EV Loader'));
+
+function calculateFare(){
+const distance=Number($('distance').value)||0;
+const rate=vehicleType==='EV Loader'?30:35;
+const minimum=vehicleType==='EV Loader'?200:250;
+const fare=Math.ceil(Math.max(minimum,distance*rate));
+
+$('vehicleLabel').textContent=vehicleType;
+$('rateLabel').textContent=rupees(rate)+' / km';
+$('fareAmount').innerHTML=rupees(fare)+' <small>'+(distance>0?'estimated fare':'minimum fare')+'</small>';
+$('fareNote').textContent='Minimum fare '+rupees(minimum)+'. Pickup-to-drop distance only; '+rupees(rate)+' प्रति km.';
+return fare;
+}
+
+$('distance').addEventListener('input',calculateFare);
+
+$('weight').addEventListener('input',()=>{
+const maximum=vehicleType==='EV Loader'?350:500;
+$('weight').setCustomValidity(Number($('weight').value)>maximum?'Is vehicle ki maximum capacity '+maximum+' kg hai.':'');
+});
+
+function locationStatus(message,type='info'){
+const e=$('locationStatus');
+e.textContent=message;
+e.style.color=type==='error'?'#a12626':type==='success'?'#087d5b':'#1765aa';
+}
+
+// Improved address lookup: removes duplicate city/state names.
+async function reverseGeocode(latitude,longitude){
+
+const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+
+encodeURIComponent(latitude)+'&lon='+
+encodeURIComponent(longitude)+'&accept-language=en';
+
+const controller=new AbortController();
+const timer=setTimeout(()=>controller.abort(),15000);
+
+try{
+const response=await fetch(url,{
+signal:controller.signal,
+headers:{'Accept':'application/json'}
+});
+
+if(!response.ok){
+throw new Error('Address service unavailable');
+}
+
+const result=await response.json();
+const a=result.address||{};
+
+const parts=[
+[a.house_number,a.road].filter(Boolean).join(' '),
+a.neighbourhood||a.residential||a.quarter,
+a.suburb||a.village||a.hamlet,
+a.city_district,
+a.city||a.town||a.municipality,
+a.state_district,
+a.state,
+a.postcode,
+a.country
+];
+
+const uniqueParts=[];
+const seen=new Set();
+
+parts.forEach(part=>{
+if(!part)return;
+
+const value=String(part).trim();
+const key=value.toLowerCase();
+
+if(value && !seen.has(key)){
+seen.add(key);
+uniqueParts.push(value);
+}
+});
+
+if(uniqueParts.length>=3){
+return uniqueParts.join(', ');
+}
+
+if(result.display_name){
+return result.display_name;
+}
+
+throw new Error('Address not found');
+
+}finally{
+clearTimeout(timer);
+}
+}
+
+function getPickupLocation(){
+
+if(!navigator.geolocation){
+locationStatus('आपका ब्राउज़र GPS Location सपोर्ट नहीं करता।','error');
+return;
+}
+
+if(!window.isSecureContext){
+locationStatus('GPS के लिए वेबसाइट HTTPS पर खुलनी चाहिए।','error');
+return;
+}
+
+const button=$('getLocationBtn');
+button.disabled=true;
+button.textContent='📍 Location खोजी जा रही है...';
+
+locationStatus('GPS Location प्राप्त की जा रही है। Permission पूछे तो Allow करें।');
+
+navigator.geolocation.getCurrentPosition(async position=>{
+
+const latitude=position.coords.latitude;
+const longitude=position.coords.longitude;
+const accuracy=position.coords.accuracy;
+
+pickupLatitude=latitude;
+pickupLongitude=longitude;
+pickupAccuracy=accuracy;
+
+setMapLink('pickupMap','https://www.google.com/maps?q='+latitude+','+longitude);
+
+locationStatus('GPS मिल गया। अब सही पता प्राप्त किया जा रहा है...');
+
+try{
+
+const address=await reverseGeocode(latitude,longitude);
+$('pickup').value=address;
+
+locationStatus(
+'✅ GPS Address मिल गया। Accuracy लगभग '+Math.round(accuracy)+' मीटर। अब मकान नंबर और Landmark जाँच लें।',
+'success'
+);
+
+}catch(error){
+
+// Keep GPS coordinates even when address service fails.
+$('pickup').value='GPS Pin: '+latitude.toFixed(6)+', '+longitude.toFixed(6);
+
+locationStatus(
+'GPS मिल गया, लेकिन Address service से पूरा पता नहीं मिला। Google Maps Pin खोलकर पता जाँचें और खुद भरें।',
+'error'
+);
+
+}finally{
+button.disabled=false;
+button.textContent='📍 दोबारा मेरी लोकेशन लें';
+}
+
+},error=>{
+
+let message='Location प्राप्त नहीं हुई।';
+
+if(error.code===1){
+message='Location Permission Denied है। Chrome में इस वेबसाइट की Location Permission Allow करें।';
+}else if(error.code===2){
+message='GPS Location उपलब्ध नहीं है। फोन की Location चालू करके दोबारा कोशिश करें।';
+}else if(error.code===3){
+message='GPS का समय समाप्त हो गया। दोबारा कोशिश करें।';
+}
+
+locationStatus(message,'error');
+button.disabled=false;
+button.textContent='📍 दोबारा मेरी लोकेशन लें';
+
+},{
+enableHighAccuracy:true,
+timeout:30000,
+maximumAge:10000
+});
+}
+
+$('getLocationBtn').addEventListener('click',getPickupLocation);
+
+function showLogin(){
+$('loginCard').classList.remove('hidden');
+$('bookingApp').classList.add('hidden');
+}
+
+function startMyBookings(user){
+
+if(myBookingUnsub)myBookingUnsub();
+
+$('myBookings').textContent='Bookings load हो रही हैं…';
+
+myBookingUnsub=db.collection('bookings')
+.where('customerUid','==',user.uid)
+.onSnapshot(snapshot=>{
+
+const bookings=snapshot.docs.map(doc=>({
+id:doc.id,...doc.data()
+})).sort((a,b)=>
+(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)
+);
+
+if(!bookings.length){
+$('myBookings').textContent='अभी कोई booking नहीं है।';
+return;
+}
+
+$('myBookings').innerHTML=bookings.map(booking=>`
+<div class="historyItem">
+<div style="display:flex;justify-content:space-between;gap:8px">
+<b>Booking #${safe(booking.bookingNo||booking.id.slice(0,7))}</b>
+<span class="pill">${safe(booking.status||'Pending')}</span>
+</div>
+<div>${safe(booking.pickup)} → ${safe(booking.drop)}</div>
+<div>${safe(booking.vehicleType)} • ${safe(booking.distance)} km • <b>${rupees(booking.fare)}</b></div>
+<div class="muted">Receiver: ${safe(booking.receiverName||'—')} • ${safe(booking.receiverPhone||'—')}</div>
+</div>
+`).join('');
+
+},error=>{
+$('myBookings').textContent='Bookings load nahi hui: '+error.message;
+});
+}
+
+function showApp(user){
+
+currentUser=user;
+
+$('loginCard').classList.add('hidden');
+$('bookingApp').classList.remove('hidden');
+
+$('welcome').textContent='नमस्ते, '+(user.phoneNumber||'Customer');
+$('customerPhone').value=phone10(user.phoneNumber);
+$('phone').value=phone10(user.phoneNumber);
+
+startMyBookings(user);
+calculateFare();
+
+if(!automaticLocationAttempted && !$('pickup').value.trim()){
+automaticLocationAttempted=true;
+setTimeout(getPickupLocation,1000);
+}
+}
+
+// OTP Login
+$('sendOtp').addEventListener('click',async()=>{
+
+hideMsg('loginMsg');
+
+const phone=phone10($('phone').value);
+
+if(!/^[6-9]\d{9}$/.test(phone)){
+showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');
+return;
+}
+
+try{
+
+$('sendOtp').disabled=true;
+
+if(!recaptcha){
+recaptcha=new firebase.auth.RecaptchaVerifier(
+'recaptcha-container',{size:'normal'}
+);
+}
+
+await recaptcha.render();
+
+confirmationResult=await auth.signInWithPhoneNumber('+91'+phone,recaptcha);
+
+$('otpArea').style.display='block';
+showMsg('loginMsg','OTP request successful. SMS में आया OTP डालें।','ok');
+
+}catch(error){
+
+showMsg('loginMsg','OTP nahi bheja ja saka: '+error.message,'err');
+$('sendOtp').disabled=false;
+
+try{
+if(recaptcha){
+await recaptcha.clear();
+recaptcha=null;
+}
+}catch(_){}
+}
+});
+
+$('verifyOtp').addEventListener('click',async()=>{
+
+const code=$('otp').value.trim();
+
+if(!/^\d{6}$/.test(code)){
+showMsg('loginMsg','6 digit OTP daalein.','err');
+return;
+}
+
+if(!confirmationResult){
+showMsg('loginMsg','Pehle OTP request karein.','err');
+return;
+}
+
+try{
+await confirmationResult.confirm(code);
+showMsg('loginMsg','Mobile verify ho gaya.','ok');
+}catch(error){
+showMsg('loginMsg','OTP galat ya expire ho gaya: '+error.message,'err');
+}
+});
+
+$('logout').addEventListener('click',()=>auth.signOut());
+
+// Booking submission
+$('bookingForm').addEventListener('submit',async event=>{
+
+event.preventDefault();
+hideMsg('bookingMsg');
+
+if(!currentUser){
+showMsg('bookingMsg','Pehle mobile OTP login karein.','err');
+return;
+}
+
+const name=$('customerName').value.trim();
+const pickup=$('pickup').value.trim();
+const drop=$('drop').value.trim();
+const receiver=$('receiverName').value.trim();
+const receiverPhone=phone10($('receiverPhone').value);
+const distance=Number($('distance').value);
+const weight=Number($('weight').value);
+const maximum=vehicleType==='EV Loader'?350:500;
+
+if(!name||!pickup||!drop||!receiver||
+!/^[6-9]\d{9}$/.test(receiverPhone)||
+!(distance>0)||!(weight>0)){
+
+showMsg('bookingMsg','Sabhi zaroori details sahi bharein. Receiver ka 10 digit mobile bhi check karein.','err');
+return;
+}
+
+if(weight>maximum){
+showMsg('bookingMsg',vehicleType+' ki maximum load capacity '+maximum+' kg hai.','err');
+return;
+}
+
+const rate=vehicleType==='EV Loader'?30:35;
+const minimum=vehicleType==='EV Loader'?200:250;
+const fare=Math.ceil(Math.max(minimum,distance*rate));
+
+const bookingData={
+
+bookingNo:'MT'+Date.now().toString().slice(-8),
+
+customerName:name,
+customerPhone:'+91'+phone10(currentUser.phoneNumber),
+customerUid:currentUser.uid,
+
+pickup:pickup,
+drop:drop,
+
+pickupLocation:pickupLatitude!==null && pickupLongitude!==null?{
+latitude:pickupLatitude,
+longitude:pickupLongitude,
+accuracy:pickupAccuracy,
+googleMapsUrl:'https://www.google.com/maps?q='+pickupLatitude+','+pickupLongitude
+}:null,
+
+receiverName:receiver,
+receiverPhone:'+91'+receiverPhone,
+receiverAddress:$('receiverAddress').value.trim(),
+
+vehicleType:vehicleType,
+vehicle:vehicleType,
+distance:distance,
+weight:weight,
+goods:$('goods').value.trim(),
+fare:fare,
+
+assignedTo:null,
+status:'Available',
+createdBy:currentUser.uid,
+createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+source:'customer_app'
+};
+
+try{
+
+$('submitBooking').disabled=true;
+
+await db.collection('bookings').add(bookingData);
+
+showMsg(
+'bookingMsg',
+'Booking successfully submit ho gayi! Booking ID: '+bookingData.bookingNo+'. Admin aur available riders ke panel mein order dikhna chahiye.',
+'ok'
+);
+
+$('bookingForm').reset();
+
+chooseVehicle('EV Loader');
+
+$('customerPhone').value=phone10(currentUser.phoneNumber);
+
+setMapLink('pickupMap','');
+setMapLink('dropMap','');
+
+pickupLatitude=null;
+pickupLongitude=null;
+pickupAccuracy=null;
+
+locationStatus('GPS Location प्राप्त करने के लिए बटन दबाएँ।');
+
+$('myBookings').scrollIntoView({
+behavior:'smooth',
+block:'start'
+});
+
+}catch(error){
+
+showMsg(
+'bookingMsg',
+'Booking save nahi hui: '+error.message+'. Firestore Rules mein authenticated customer ko booking create karne ki permission honi chahiye.',
+'err'
+);
+
+}finally{
+$('submitBooking').disabled=false;
+}
+});
+
+// Firebase initialization
+if(!firebase.apps.length){
+firebase.initializeApp(firebaseConfig);
+}
+
+auth=firebase.auth();
+db=firebase.firestore();
+
+auth.useDeviceLanguage();
+
+auth.onAuthStateChanged(user=>{
+
+if(user){
+showApp(user);
+}else{
+
+currentUser=null;
+
+if(myBookingUnsub){
+myBookingUnsub();
+myBookingUnsub=null;
+}
+
+showLogin();
+$('sendOtp').disabled=false;
+}
+});
+
+</script>
+</body>
+</html>
