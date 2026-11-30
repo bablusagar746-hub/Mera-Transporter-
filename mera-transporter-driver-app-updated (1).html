@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071321">
+<title>Mera Transporter — Driver App</title>
+<style>
+:root{--bg:#071321;--panel:#101f32;--panel2:#162a42;--line:#29415c;--blue:#2787ff;--cyan:#35c7e7;--green:#16ae78;--yellow:#f0b83e;--red:#ef6478;--muted:#9db0c6;--white:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Arial,sans-serif;padding-bottom:82px}
+header{padding:18px 16px;background:linear-gradient(125deg,#10365c,#0b1b2d);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px}.logo{font-size:30px}.brand b{font-size:20px}.brand small{display:block;color:#b3c7dc;margin-top:2px}
+main{max-width:760px;margin:auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #0002}
+h1,h2,h3,p{margin-top:0}h2{font-size:18px;margin-bottom:12px}h3{font-size:16px;margin-bottom:8px}
+.muted,.note{color:var(--muted)}.note{font-size:13px;line-height:1.5}.small{font-size:12px;color:var(--muted)}
+label{display:block;color:#b5c7d9;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#081727;color:var(--white);font:inherit}
+input:disabled{opacity:.7}button{border:0;border-radius:11px;padding:12px 14px;background:var(--blue);color:white;font-weight:750;font-size:14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}.green{background:var(--green)}.secondary{background:#29415c}.danger{background:#963c50}.outline{background:transparent;border:1px solid var(--line)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .fixed{flex:0 0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);padding:13px;border:1px solid var(--line);border-radius:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{display:block;font-size:23px;margin-top:5px}
+.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:800;background:#1b3b5c;color:#bce5ff}.pill.green{background:#123f35;color:#8ef0c6}.pill.yellow{background:#493a18;color:#ffdb7e}
+.hidden{display:none!important}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 8px}.tabs button{white-space:nowrap;background:#1d3550}.tabs button.active{background:var(--blue)}
+.booking{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}.booking-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.booking strong{font-size:16px}.booking p{margin:8px 0;color:#c4d1df;line-height:1.45}.booking .muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:105px}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:8;background:#0c1a2b;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom))}
+.bottom button{background:transparent;color:#9fb1c6;padding:7px 2px;font-size:11px}.bottom button.active{color:#42c6ef}.bottom span{display:block;font-size:19px;margin-bottom:3px}
+.notice{padding:12px;border-radius:11px;background:#172d44;color:#c5d9ec;font-size:13px;line-height:1.5}.success{background:#10392f;color:#9aefce}.warning{background:#453717;color:#ffe09a}.error{background:#48212d;color:#ffb6c1}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:center;padding:22px 10px;color:var(--muted)}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#174b78;font-size:24px;flex:0 0 auto}
+#recaptcha-container{margin-top:10px;overflow:hidden}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">🚚</div><div><b>Mera Transporter</b><small>Driver Partner App</small></div></div></header>
+<main>
+<section id="login" class="card">
+<h2>Driver Login / Registration</h2>
+<p class="note">अपने रजिस्टर्ड मोबाइल नंबर से OTP लेकर लॉगिन करें। पहली बार लॉगिन करने पर Driver Profile बनानी होगी।</p>
+<label>मोबाइल नंबर (+91 सहित)</label><input id="phone" type="tel" placeholder="+91 9876543210" autocomplete="tel">
+<div id="recaptcha-container"></div><button id="sendOtp" class="full">OTP भेजें</button>
+<label>OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
+<button id="verifyOtp" class="full green">Verify करके Login</button><p id="loginMsg" class="note"></p>
+</section>
+
+<div id="app" class="hidden">
+<section class="card">
+<div class="row" style="align-items:center"><div class="avatar" id="avatar">🚚</div><div><h2 id="hello" style="margin:0">Driver Partner</h2><div class="small" id="phoneLabel"></div></div><span id="approval" class="pill yellow">Verification Pending</span><button id="logout" class="secondary fixed">Logout</button></div>
+<div class="notice warning" id="approvalNotice" style="margin-top:12px">Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।</div>
+</section>
+
+<section id="page-home">
+<div class="grid">
+<div class="stat"><span>आज की Driver कमाई</span><b id="todayEarning">₹0</b></div>
+<div class="stat"><span>Pending Payment</span><b id="pendingEarning">₹0</b></div>
+<div class="stat"><span>COD जमा बाकी</span><b id="codPending">₹0</b></div>
+<div class="stat"><span>पूरी Trips</span><b id="completedTrips">0</b></div>
+</div>
+<div class="card"><h2>आज का काम</h2><div class="row"><div><div class="small">Available Bookings</div><b id="availableCount">0</b></div><div><div class="small">मेरी Active Trips</div><b id="activeCount">0</b></div></div><button class="full" onclick="showPage('jobs')">Bookings देखें</button></div>
+<div class="card"><h2>Quick Guide</h2><p class="note">Booking accept करें → Pickup पर पहुँचें → Trip Start करें → सामान पहुँचाएँ → COD हो तो नकद रकम दर्ज करें → Trip Complete करें।</p></div>
+</section>
+
+<section id="page-jobs" class="hidden">
+<div class="card"><div class="row"><h2 style="margin:0">Bookings</h2><button class="secondary fixed" id="refreshJobs">Refresh</button></div>
+<div class="tabs"><button class="active" data-filter="all">सभी</button><button data-filter="available">Available</button><button data-filter="mine">मेरी Bookings</button></div>
+<div id="bookingList"><div class="empty">Bookings लोड हो रही हैं…</div></div>
+</div>
+</section>
+
+<section id="page-trip" class="hidden">
+<div class="card"><h2>मेरी Active Trip</h2><div id="activeTrip"><div class="empty">अभी कोई Active Trip नहीं है।</div></div></div>
+</section>
+
+<section id="page-wallet" class="hidden">
+<div class="grid"><div class="stat"><span>कुल कमाई</span><b id="totalEarning">₹0</b></div><div class="stat"><span>Pending</span><b id="walletPending">₹0</b></div></div>
+<div class="card"><h2>Per Trip Payment History</h2><p class="note">Driver की कमाई Admin द्वारा तय driverPayAmount से आएगी। Booking का पूरा fare Driver की कमाई नहीं माना जाएगा।</p><div id="paymentHistory" class="note">लोड हो रहा है…</div></div>
+<div class="card"><h2>COD Collection</h2><p class="note">COD की रकम Driver ग्राहक से collect करेगा। जमा होने तक वह Pending दिखाई देगी।</p><div id="codHistory" class="note">लोड हो रहा है…</div></div>
+</section>
+
+<section id="page-profile" class="hidden">
+<div class="card"><h2>Driver Profile</h2>
+<label>पूरा नाम</label><input id="driverName" placeholder="अपना पूरा नाम">
+<label>मोबाइल नंबर (OTP से Verified)</label><input id="driverPhone" type="tel" readonly placeholder="OTP verified number">
+<label>वाहन प्रकार</label><select id="vehicleType"><option>EV Loader</option><option>L5 EV Loader</option><option>Other</option></select>
+<label>वाहन नंबर</label><input id="vehicleNo" placeholder="HR 29 AB 1234">
+<label>Driving Licence नंबर</label><input id="licenseNo" placeholder="DL नंबर">
+<label>RC नंबर</label><input id="rcNo" placeholder="RC नंबर">
+<label>UPI ID</label><input id="upiId" placeholder="name@upi">
+<div class="card" style="padding:12px;margin:14px 0;background:#0b1a2b">
+<h3>जरूरी Documents की फोटो</h3>
+<p class="note">हर डॉक्यूमेंट का साफ फोटो Camera से लें या Gallery से चुनें। सभी फोटो Profile Save पर सुरक्षित रूप से upload होंगी।</p>
+<div id="documentUploadList"></div>
+</div>
+<label>Driver की Profile Photo</label>
+<div class="row"><button type="button" id="cameraPhoto" class="secondary">📷 Camera से फोटो लें</button><button type="button" id="galleryPhoto" class="secondary">🖼️ Gallery से चुनें</button></div>
+<input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+<input id="galleryInput" type="file" accept="image/*" hidden>
+<img id="photoPreview" alt="Driver profile preview" class="hidden" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:2px solid var(--line);margin:10px 0">
+<p class="small" id="photoMsg">Camera या Gallery से फोटो चुनें।</p>
+<input id="photoUrl" type="hidden">
+<button id="saveProfile" class="full green">Profile Save करें</button><p id="profileMsg" class="note"></p>
+</div>
+<div class="card"><h2>Account Status</h2><p class="note" id="accountStatus">Verification pending</p><p class="note">Documents और Profile Admin द्वारा verify होने के बाद ही Driver को approved किया जाएगा।</p></div>
+</section>
+</div>
+<div class="note" style="margin:16px 3px">यह शुरुआती Driver Partner Web App build है। Firebase Security Rules, Admin approval, payment rate और COD settlement को live उपयोग से पहले जाँचना जरूरी है।</div>
+</main>
+
+<nav class="bottom hidden" id="bottomNav">
+<button class="active" data-page="home"><span>⌂</span>Home</button>
+<button data-page="jobs"><span>▣</span>Bookings</button>
+<button data-page="trip"><span>➤</span>Trip</button>
+<button data-page="wallet"><span>₹</span>Payment</button>
+<button data-page="profile"><span>●</span>Profile</button>
+</nav>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,setDoc,getDoc,collection,getDocs,query,where,runTransaction,serverTimestamp,addDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f"};
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),storage=getStorage(fb);
+const $=id=>document.getElementById(id);let confirmation=null,recaptcha=null,driver={},allBookings=[],filter="all",selectedPhoto=null;
+const PHONE_KEY="mt_driver_verified_phone";
+function normalizePhone(value){const digits=String(value||"").replace(/\D/g,"");if(!digits)return "";return digits.startsWith("91")&&digits.length===12?"+"+digits:"+91"+digits.slice(-10);}
+function getVerifiedPhone(user=auth.currentUser){return user?.phoneNumber||localStorage.getItem(PHONE_KEY)||driver.phone||driver.mobile||$("phone").value.trim()||"";}
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const safe=(v,fallback="—")=>v===undefined||v===null||v===""?fallback:String(v);
+function message(id,text,kind=""){const e=$(id);e.textContent=text;e.className="note "+kind;}
+window.showPage=name=>{["home","jobs","trip","wallet","profile"].forEach(p=>$("page-"+p).classList.toggle("hidden",p!==name));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="trip")renderActiveTrip();};
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderBookings();});
+$("sendOtp").onclick=async()=>{try{const n=normalizePhone($("phone").value);if(!/^\+91[6-9]\d{9}$/.test(n))throw Error("सही 10 अंकों का भारतीय मोबाइल नंबर +91 सहित भरें");$("phone").value=n;localStorage.setItem(PHONE_KEY,n);if(!recaptcha)recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});confirmation=await signInWithPhoneNumber(auth,n,recaptcha);message("loginMsg","OTP भेज दिया गया है।");}catch(e){message("loginMsg",e.message,"error");if(recaptcha){recaptcha.clear();recaptcha=null;}}};
+$("verifyOtp").onclick=async()=>{try{if(!confirmation)throw Error("पहले OTP भेजें");const credential=await confirmation.confirm($("otp").value.trim());const verified=credential.user.phoneNumber||normalizePhone($("phone").value);if(verified){localStorage.setItem(PHONE_KEY,verified);$("driverPhone").value=verified;}}catch(e){message("loginMsg",e.message,"error");}};
+$("cameraPhoto").onclick=()=>$("cameraInput").click();
+$("galleryPhoto").onclick=()=>$("galleryInput").click();
+function previewSelectedPhoto(file){if(!file)return;if(!file.type.startsWith("image/")){message("photoMsg","कृपया image file चुनें।","error");return;}if(file.size>5*1024*1024){message("photoMsg","फोटो 5 MB से छोटी चुनें।","error");return;}selectedPhoto=file;const url=URL.createObjectURL(file);$("photoPreview").src=url;$("photoPreview").classList.remove("hidden");message("photoMsg","फोटो चुनी गई है। Profile Save पर Firebase में upload होगी।","success");}
+$("cameraInput").onchange=e=>previewSelectedPhoto(e.target.files[0]);
+$("galleryInput").onchange=e=>previewSelectedPhoto(e.target.files[0]);
+const documentTypes=[
+  {key:"aadhaarFront",label:"Aadhaar Card – Front"},
+  {key:"aadhaarBack",label:"Aadhaar Card – Back"},
+  {key:"licenseFront",label:"Driving Licence – Front"},
+  {key:"licenseBack",label:"Driving Licence – Back"},
+  {key:"rcFront",label:"RC – Front"}
+];
+const selectedDocuments={};
+function buildDocumentInputs(){
+  $("documentUploadList").innerHTML=documentTypes.map(d=>`<div class="booking" style="margin:10px 0"><b>${d.label}</b><div class="actions"><button type="button" class="secondary" data-doc-camera="${d.key}">📷 Camera</button><button type="button" class="secondary" data-doc-gallery="${d.key}">🖼️ Gallery</button></div><input id="${d.key}Camera" type="file" accept="image/*" capture="environment" hidden><input id="${d.key}Gallery" type="file" accept="image/*" hidden><img id="${d.key}Preview" class="hidden" alt="${d.label} preview" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px;margin-top:9px;background:#06111e"><p id="${d.key}Status" class="small">अभी फोटो नहीं चुनी गई</p></div>`).join("");
+  documentTypes.forEach(d=>{
+    $(`${d.key}Camera`).onchange=e=>chooseDocument(d.key,e.target.files[0]);
+    $(`${d.key}Gallery`).onchange=e=>chooseDocument(d.key,e.target.files[0]);
+  });
+  document.querySelectorAll("[data-doc-camera]").forEach(b=>b.onclick=()=>$(`${b.dataset.docCamera}Camera`).click());
+  document.querySelectorAll("[data-doc-gallery]").forEach(b=>b.onclick=()=>$(`${b.dataset.docGallery}Gallery`).click());
+}
+function chooseDocument(key,file){
+  if(!file)return;
+  if(!file.type.startsWith("image/")){message(key+"Status","कृपया image file चुनें।","error");return;}
+  if(file.size>8*1024*1024){message(key+"Status","फोटो 8 MB से छोटी चुनें।","error");return;}
+  selectedDocuments[key]=file;
+  const img=$(key+"Preview");if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);
+  img.dataset.objectUrl=URL.createObjectURL(file);img.src=img.dataset.objectUrl;img.classList.remove("hidden");
+  message(key+"Status","फोटो चुनी गई है — Profile Save पर upload होगी।","success");
+}
+buildDocumentInputs();
+$("saveProfile").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Error("पहले Driver Login करें");if(!$("driverName").value.trim())throw Error("पूरा नाम भरें");let photoUrl=$("photoUrl").value.trim()||driver.photoUrl||"";if(selectedPhoto){message("profileMsg","Profile photo upload हो रही है…");const path=`drivers/${u.uid}/profile_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,selectedPhoto,{contentType:selectedPhoto.type});photoUrl=await getDownloadURL(fileRef);$("photoUrl").value=photoUrl;selectedPhoto=null;}const documents={...(driver.documents||{})};for(const d of documentTypes){const file=selectedDocuments[d.key];if(file){message("profileMsg",`${d.label} upload हो रहा है…`);const path=`drivers/${u.uid}/documents/${d.key}_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,file,{contentType:file.type});documents[d.key]=await getDownloadURL(fileRef);delete selectedDocuments[d.key];$(d.key+"Status").textContent="Upload पूरा हुआ ✓";} }const phone=getVerifiedPhone(u);if(!phone)throw Error("Verified मोबाइल नंबर नहीं मिला। कृपया Logout करके OTP से दोबारा Login करें।");$("driverPhone").value=phone;const data={uid:u.uid,phone,name:$("driverName").value.trim(),vehicleType:$("vehicleType").value,vehicleNo:$("vehicleNo").value.trim(),licenseNo:$("licenseNo").value.trim(),rcNo:$("rcNo").value.trim(),upiId:$("upiId").value.trim(),photoUrl,documents,status:driver.status||"pending",updatedAt:serverTimestamp()};await setDoc(doc(db,"drivers",u.uid),data,{merge:true});driver={...driver,...data};$("hello").textContent="नमस्ते, "+data.name;message("profileMsg","Profile सेव हो गई। Admin verification बाकी है।","success");}catch(e){message("profileMsg","सेव नहीं हुआ: "+e.message+(String(e.code||"").includes("storage/unauthorized")?" — Firebase Storage Rules सेट करनी होंगी।":""),"error");}};
+$("refreshJobs").onclick=loadData;
+$("bottomNav").querySelectorAll("button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+$("logout")?.addEventListener("click",()=>signOut(auth));
+onAuthStateChanged(auth,async user=>{if(!user){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("bottomNav").classList.add("hidden");return;}
+$("login").classList.add("hidden");$("app").classList.remove("hidden");$("bottomNav").classList.remove("hidden");
+try{const s=await getDoc(doc(db,"drivers",user.uid));driver=s.exists()?s.data():{uid:user.uid,status:"pending"};driver.phone= user.phoneNumber||driver.phone||localStorage.getItem(PHONE_KEY)||$("phone").value.trim();if(driver.phone)localStorage.setItem(PHONE_KEY,driver.phone);$("driverPhone").value=getVerifiedPhone(user);fillProfile();await loadData();}catch(e){message("profileMsg","Profile load error: "+e.message,"error");}
+});
+function fillProfile(){ $("driverPhone").value=getVerifiedPhone();$("driverName").value=driver.name||"";$("vehicleType").value=driver.vehicleType||"EV Loader";$("vehicleNo").value=driver.vehicleNo||"";$("licenseNo").value=driver.licenseNo||"";$("rcNo").value=driver.rcNo||"";$("upiId").value=driver.upiId||"";$("photoUrl").value=driver.photoUrl||"";if(driver.photoUrl){$("photoPreview").src=driver.photoUrl;$("photoPreview").classList.remove("hidden");}documentTypes.forEach(d=>{const url=driver.documents?.[d.key];if(url){$(d.key+"Preview").src=url;$(d.key+"Preview").classList.remove("hidden");$(d.key+"Status").textContent="पहले से upload है ✓";}});$("hello").textContent=driver.name?"नमस्ते, "+driver.name:"Driver Partner";$("approval").textContent=driver.status==="approved"?"Verified":"Verification Pending";$("approval").className="pill "+(driver.status==="approved"?"green":"yellow");$("approvalNotice").textContent=driver.status==="approved"?"आपका Driver Profile approved है।":"Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।";$("accountStatus").textContent="Current status: "+(driver.status||"pending");}
+async function loadData(){try{const u=auth.currentUser;if(!u)return;const [av,own,pay,cod]=await Promise.all([
+getDocs(query(collection(db,"bookings"),where("status","==","Available"))),
+getDocs(query(collection(db,"bookings"),where("driverUid","==",u.uid))),
+getDocs(query(collection(db,"driverPayments"),where("driverUid","==",u.uid))),
+getDocs(query(collection(db,"codCollections"),where("driverUid","==",u.uid)))
+]);const map=new Map();av.forEach(s=>map.set(s.id,{id:s.id,...s.data()}));own.forEach(s=>map.set(s.id,{id:s.id,...s.data()}));allBookings=[...map.values()];renderBookings();renderActiveTrip();renderPayments(pay.docs);renderCod(cod.docs);$("availableCount").textContent=allBookings.filter(x=>x.status==="Available").length;$("activeCount").textContent=allBookings.filter(x=>x.driverUid===u.uid&&["Assigned","Accepted","In Progress","Started"].includes(x.status)).length;}catch(e){$("bookingList").textContent="Bookings लोड नहीं हुईं: "+e.message+" — Firestore Rules/Index जाँचें।";}}
+function renderBookings(){const box=$("bookingList");box.innerHTML="";const u=auth.currentUser;let items=allBookings.filter(b=>filter==="available"?b.status==="Available":filter==="mine"?b.driverUid===u?.uid:true);if(!items.length){box.innerHTML='<div class="empty">इस सूची में अभी कोई Booking नहीं है।</div>';return;}items.forEach(b=>{const el=document.createElement("div");el.className="booking";const h=document.createElement("div");h.className="booking-head";const t=document.createElement("strong");t.textContent=safe(b.bookingNo,b.id);h.append(t);const st=document.createElement("span");st.className="pill";st.textContent=safe(b.status);h.append(st);el.append(h);const p=document.createElement("p");p.textContent=safe(b.customerName,"Customer")+" · "+safe(b.vehicle||b.vehicleType)+" · "+safe(b.distance,"?")+" km · Fare "+money(b.fare);el.append(p);const loc=document.createElement("p");loc.className="muted";loc.textContent="Pickup: "+safe(b.pickupAddress||b.pickup)+" → Drop: "+safe(b.drop);el.append(loc);const pay=document.createElement("p");pay.className="small";pay.textContent="Payment: "+safe(b.paymentMode||b.paymentType,"Not specified");el.append(pay);const actions=document.createElement("div");actions.className="actions";
+if(b.driverUid===u?.uid){if(["Assigned","Accepted"].includes(b.status))actions.append(btn("Start Trip",()=>changeStatus(b.id,"In Progress"),"green"));if(["In Progress","Started"].includes(b.status))actions.append(btn("Complete Trip",()=>completeTrip(b),"green"));}else if(b.status==="Available"){actions.append(btn("Accept Booking",()=>acceptBooking(b.id)));} 
+const mapUrl=b.pickupLocation?.googleMapsUrl|| (b.pickupLocation?.latitude&&b.pickupLocation?.longitude?`https://www.google.com/maps?q=${b.pickupLocation.latitude},${b.pickupLocation.longitude}`:null);if(mapUrl)actions.append(btn("Pickup Map",()=>window.open(mapUrl,"_blank"),"secondary"));if(actions.children.length)el.append(actions);box.append(el);});}
+function btn(label,fn,cls=""){const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b;}
+async function acceptBooking(id){try{const u=auth.currentUser,ref=doc(db,"bookings",id);await runTransaction(db,async tx=>{const s=await tx.get(ref);if(!s.exists())throw Error("Booking नहीं मिली");const d=s.data();if(d.status!=="Available")throw Error("Booking अब Available नहीं है");tx.update(ref,{driverUid:u.uid,driverPhone:u.phoneNumber||"",driverName:driver.name||"",status:"Assigned",assignedAt:serverTimestamp()});});alert("Booking accept हो गई।");await loadData();}catch(e){alert("Booking accept नहीं हुई: "+e.message);}}
+async function changeStatus(id,status){try{await setDoc(doc(db,"bookings",id),{status,updatedAt:serverTimestamp()}, {merge:true});await loadData();}catch(e){alert("Status update नहीं हुआ: "+e.message);}}
+async function completeTrip(b){try{
+ const mode=String(b.paymentMode||b.paymentType||"").toLowerCase();
+ if(mode.includes("cod")||mode.includes("cash")){
+   const entered=prompt("ग्राहक से कितनी COD नकद रकम ली? (₹)",String(b.fare||""));
+   if(entered===null)return;
+   const cash=Number(entered);
+   if(!Number.isFinite(cash)||cash<0)throw Error("COD रकम सही दर्ज करें");
+   await setDoc(doc(db,"codCollections",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,amount:cash,settlementStatus:"pending",collectedAt:serverTimestamp(),paymentMode:"COD"},{merge:true});
+ }
+ const amount=Number(b.driverPayAmount||0);
+ await setDoc(doc(db,"bookings",b.id),{status:"Completed",completedAt:serverTimestamp()}, {merge:true});
+ if(amount>0){await setDoc(doc(db,"driverPayments",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,amount,status:"pending",createdAt:serverTimestamp()},{merge:true});}
+ alert(amount>0?"Trip complete। Driver payment pending में दर्ज है।":"Trip complete। Driver की Per Trip rate Admin से तय/सेव होने पर payment record बनेगा।");
+ await loadData();
+ }catch(e){alert("Trip complete नहीं हुई: "+e.message);}}
+function renderActiveTrip(){const b=allBookings.find(x=>x.driverUid===auth.currentUser?.uid&&["Assigned","Accepted","In Progress","Started"].includes(x.status));const box=$("activeTrip");box.innerHTML="";if(!b){box.innerHTML='<div class="empty">अभी कोई Active Trip नहीं है।</div>';return;}const h=document.createElement("h3");h.textContent=b.bookingNo||b.id;box.append(h);const p=document.createElement("p");p.textContent=safe(b.pickup)+" → "+safe(b.drop);box.append(p);if(["Assigned","Accepted"].includes(b.status))box.append(btn("Start Trip",()=>changeStatus(b.id,"In Progress"),"green"));if(["In Progress","Started"].includes(b.status))box.append(btn("Complete Trip",()=>completeTrip(b),"green"));}
+function renderPayments(docs){let total=0,pending=0,paid=0;$("paymentHistory").innerHTML="";docs.forEach(s=>{const d=s.data();total+=Number(d.amount||0);if(d.status==="paid")paid++;else pending+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.status||"pending");$("paymentHistory").append(p);});$("todayEarning").textContent=money(total);$("totalEarning").textContent=money(total);$("pendingEarning").textContent=money(pending);$("walletPending").textContent=money(pending);$("completedTrips").textContent=paid;if(!docs.length)$("paymentHistory").textContent="अभी कोई Driver Payment record नहीं है।";}
+function renderCod(docs){let due=0;$("codHistory").innerHTML="";docs.forEach(s=>{const d=s.data();if(d.settlementStatus!=="settled")due+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.settlementStatus||"जमा बाकी");$("codHistory").append(p);});$("codPending").textContent=money(due);if(!docs.length)$("codHistory").textContent="अभी कोई COD Collection record नहीं है।";}
+</script>
+</body></html>
