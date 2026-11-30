@@ -274,8 +274,8 @@
         $id('codLedgerRows').addEventListener('click',async e=>{const b=e.target.closest('[data-cod-settle]');if(!b)return;try{await db.collection('codCollections').doc(b.dataset.codSettle).update({settlementStatus:'settled',settledAt:firebase.firestore.FieldValue.serverTimestamp(),settledBy:adminUser.uid});}catch(err){alert('COD settlement update नहीं हुआ: '+err.message);}});
         $id('refreshCodLedger').addEventListener('click',()=>renderCodLedger());
         function updateLiveStats(){
-          const active=allLiveBookings.filter(b=>['Assigned','Pickup Reached','Picked Up','In Transit'].includes(b.status)).length;
-          const month=new Date();const revenue=allLiveBookings.filter(b=>b.status==='Delivered'&&b.createdAt?.toDate&&b.createdAt.toDate().getMonth()===month.getMonth()&&b.createdAt.toDate().getFullYear()===month.getFullYear()).reduce((n,b)=>n+Number(b.fare||0),0);
+          const active=allLiveBookings.filter(b=>['Assigned','Accepted','Started','In Progress','Pickup Reached','Picked Up','In Transit'].includes(b.status)).length;
+          const month=new Date();const revenue=allLiveBookings.filter(b=>['Completed','Delivered'].includes(b.status)&&b.completedAt?.toDate&&b.completedAt.toDate().getMonth()===month.getMonth()&&b.completedAt.toDate().getFullYear()===month.getFullYear()).reduce((n,b)=>n+Number(b.collectedAmount??b.fare??0),0);
           renderCodLedger();$id('totalBookings').textContent=allLiveBookings.length;$id('activeTrips').textContent=active;$id('availVehicles').textContent=allLiveDrivers.length;
           $id('revenueVal').textContent='₹'+revenue.toLocaleString('en-IN');$id('bookingCountBadge').textContent=allLiveBookings.length;
         }
