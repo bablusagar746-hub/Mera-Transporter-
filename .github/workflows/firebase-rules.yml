@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   deploy-firebase-rules:
-    name: Deploy Firestore and Storage security rules
+    name: Deploy Firebase security rules
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -37,5 +37,8 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore and Storage rules
-        run: firebase deploy --only firestore:rules,storage --project mera-transporter-65126 --non-interactive
+      - name: Deploy Firestore rules
+        run: firebase deploy --only firestore:rules --project mera-transporter-65126 --non-interactive
+
+      - name: Deploy Storage rules (requires Storage API enabled)
+        run: firebase deploy --only storage --project mera-transporter-65126 --non-interactive
