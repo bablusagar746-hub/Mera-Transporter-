@@ -57,9 +57,53 @@ service cloud.firestore {
     match /bookings/{bookingId} {
       allow create: if isAdmin() ||
         (signedIn() &&
+        request.resource.data.keys().hasOnly([
+          'bookingNo', 'customerName', 'customerPhone', 'customerUid',
+          'pickup', 'drop', 'receiverName', 'receiverPhone',
+          'receiverAddress', 'vehicleType', 'vehicle', 'distance',
+          'weight', 'goods', 'fare', 'customerAmount', 'paymentMode',
+          'paymentStatus', 'collectionStatus', 'collectedAmount',
+          'remainingAmount', 'assignedTo', 'status', 'createdBy',
+          'createdAt', 'source'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'bookingNo', 'customerName', 'customerPhone', 'customerUid',
+          'pickup', 'drop', 'receiverName', 'receiverPhone',
+          'vehicleType', 'distance', 'weight', 'fare', 'customerAmount',
+          'paymentMode', 'paymentStatus', 'collectionStatus',
+          'collectedAmount', 'remainingAmount', 'assignedTo',
+          'status', 'createdBy', 'createdAt'
+        ]) &&
         request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.status == 'Available' &&
-        request.resource.data.assignedTo == null);
+        request.resource.data.assignedTo == null &&
+        request.resource.data.paymentMode in ['COD Cash', 'COD UPI'] &&
+        request.resource.data.paymentStatus == 'pending' &&
+        request.resource.data.collectionStatus == 'pending' &&
+        request.resource.data.collectedAmount == 0 &&
+        request.resource.data.remainingAmount == request.resource.data.fare &&
+        request.resource.data.customerAmount == request.resource.data.fare &&
+        request.resource.data.distance is number &&
+        request.resource.data.distance > 0 &&
+        request.resource.data.weight is number &&
+        request.resource.data.weight > 0 &&
+        request.resource.data.fare is number &&
+        request.resource.data.fare > 0 &&
+        (
+          (request.resource.data.vehicleType == 'EV Loader' &&
+            request.resource.data.weight <= 350 &&
+            request.resource.data.fare >= 200 &&
+            request.resource.data.fare >= request.resource.data.distance * 30 &&
+            request.resource.data.fare < request.resource.data.distance * 30 + 1
+          ) ||
+          (request.resource.data.vehicleType == 'L5 EV Loader' &&
+            request.resource.data.weight <= 500 &&
+            request.resource.data.fare >= 250 &&
+            request.resource.data.fare >= request.resource.data.distance * 35 &&
+            request.resource.data.fare < request.resource.data.distance * 35 + 1
+          )
+        ));
 
       allow read: if isAdmin() ||
         (signedIn() && (
@@ -98,11 +142,13 @@ service cloud.firestore {
           request.resource.data.driverUid == request.auth.uid &&
           (
             (
+              resource.data.status in ['Assigned', 'Accepted'] &&
               request.resource.data.status == 'In Progress' &&
               request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['status', 'updatedAt'])
             ) ||
             (
+              resource.data.status in ['In Progress', 'Started'] &&
               request.resource.data.status == 'Completed' &&
               request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly([
@@ -153,11 +199,21 @@ service cloud.firestore {
         (signedIn() &&
         resource.data.driverUid == request.auth.uid);
 
-      allow create, update: if isDriver() &&
+      allow create: if isDriver() &&
         request.resource.data.driverUid == request.auth.uid &&
+        request.resource.data.bookingId == bookingId &&
+        request.resource.data.settlementStatus == 'with_driver' &&
+        request.resource.data.keys().hasOnly([
+          'bookingId', 'bookingNo', 'driverUid', 'driverName',
+          'customerUid', 'customerName', 'customerPhone',
+          'customerAmount', 'amount', 'collectedAmount',
+          'remainingAmount', 'settlementStatus', 'collectionStatus',
+          'collectedAt', 'paymentMethod', 'paymentMode'
+        ]) &&
         exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
         get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverUid == request.auth.uid;
 
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
