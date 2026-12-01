@@ -168,7 +168,7 @@ async function showApp(user){
  customerProfileName=localStorage.getItem('mtCustomerName_'+user.uid)||'';
  try{const snap=await db.collection('customerProfiles').doc(user.uid).get();if(snap.exists&&snap.data().name)customerProfileName=snap.data().name;}catch(e){console.warn('Customer profile read fallback:',e.message);}
  localStorage.setItem('mtCustomerName_'+user.uid,customerProfileName);
- $('profileName').value=customerProfileName;if($('welcome'))$('welcome').textContent='Customer Account';$('accountPhone').textContent='+91 '+mobile;
+ $('profileName').value=customerProfileName;if($('welcome'))$('welcome').textContent='Customer Account';
  startMyBookings(user);calculateFare();showCustomerView(customerProfileName?'booking':'profile');
 }
 $('saveProfile').addEventListener('click',async()=>{
