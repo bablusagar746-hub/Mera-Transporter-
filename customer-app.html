@@ -98,6 +98,16 @@ function normalizeNominatimResult(x){
  const name=road||a.neighbourhood||a.suburb||a.hamlet||a.locality||x.name||String(x.display_name||'').split(',')[0];
  return {geometry:{coordinates:[Number(x.lon),Number(x.lat)]},properties:{name,street:road,housenumber:a.house_number||'',district:a.city_district||a.district||a.county||'',city,state:a.state||'',postcode:a.postcode||'',country:a.country||'India',source:'nominatim'}};
 }
+function curatedLocalMatches(query){
+ const q=query.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),out=[];
+ if(/badkhal|badkal/.test(q)&&/metro|station/.test(q)){
+  out.push({geometry:{coordinates:[77.310278,28.422778]},properties:{name:'Badkhal Mor Metro Station',street:'Sector 19',district:'Faridabad',city:'Faridabad',state:'Haryana',postcode:'121002',country:'India',source:'verified_local_alias'}});
+ }
+ if(/old faridabad/.test(q)&&/metro|station/.test(q)){
+  out.push({geometry:{coordinates:[77.3177,28.4089]},properties:{name:'Old Faridabad Metro Station',street:'Old Faridabad',district:'Faridabad',city:'Faridabad',state:'Haryana',postcode:'121002',country:'India',source:'verified_local_alias'}});
+ }
+ return out;
+}
 function locationLabel(x){
  const p=x.properties||{},parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);
  return [...new Set(parts)].join(', ')||[p.osm_value,p.type,p.city,p.state].filter(Boolean).join(', ');
@@ -146,9 +156,14 @@ async function searchLocation(kind){
   }catch(_){/* Keep results from any provider that succeeded. */}
  }
  if(requestId!==addressSearchRequestIds[kind])return;
+ all.push(...curatedLocalMatches(query));
  const unique=new Map();
  all.forEach(x=>{const c=x.geometry.coordinates,key=Number(c[0]).toFixed(5)+','+Number(c[1]).toFixed(5);if(!unique.has(key))unique.set(key,x);});
- const items=[...unique.values()].sort((a,b)=>scoreLocation(b,query)-scoreLocation(a,query)).slice(0,12);
+ let candidates=[...unique.values()];
+ if(/faridabad/i.test(query)){
+  candidates=candidates.filter(x=>{const p=x.properties||{},hay=(locationLabel(x)+' '+(p.country||'')).toLowerCase();return /faridabad|haryana/.test(hay)&&(!p.country||/india/i.test(p.country));});
+ }
+ const items=candidates.sort((a,b)=>scoreLocation(b,query)-scoreLocation(a,query)).slice(0,12);
  renderLocationResults(kind,items,requestId);
 }
 function selectLocation(kind,item){
