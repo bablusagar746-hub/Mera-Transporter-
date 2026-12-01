@@ -137,7 +137,7 @@ async function useCurrentPickup(){
  }catch(err){
   const msg=err.code===1?'Location permission नहीं मिली। Browser settings में Location अनुमति दें।':err.code===2?'GPS signal नहीं मिल रहा। फोन की Location चालू करके खुले स्थान पर कोशिश करें।':'नई GPS लोकेशन नहीं मिली। खुले स्थान पर जाकर फिर कोशिश करें।';
   $('pickupChosen').textContent=msg;
- }finally{btn.disabled=false;btn.textContent='📍 मेरी Current Location भेजें';}
+ }finally{btn.disabled=false;btn.textContent='📍 मेरी Current Location यही हो';}
 }
 $('useCurrentPickup').addEventListener('click',useCurrentPickup);
 $('pickup').addEventListener('input',()=>{routeRequestId++;pickupPoint=null;routeReady=false;$('pickupChosen').textContent='पता बदल गया है। दोबारा लोकेशन खोजें।';resetRouteDisplay();});$('drop').addEventListener('input',()=>{routeRequestId++;dropPoint=null;routeReady=false;$('dropChosen').textContent='पता बदल गया है। दोबारा लोकेशन खोजें।';resetRouteDisplay();});
