@@ -39,6 +39,3 @@ jobs:
 
       - name: Deploy Firestore rules
         run: firebase deploy --only firestore:rules --project mera-transporter-65126 --non-interactive
-
-      - name: Deploy Storage rules (requires Storage API enabled)
-        run: firebase deploy --only storage --project mera-transporter-65126 --non-interactive
