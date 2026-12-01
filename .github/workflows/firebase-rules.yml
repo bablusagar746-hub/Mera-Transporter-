@@ -1,4 +1,4 @@
-name: Deploy Firestore Rules
+name: Deploy Firebase security rules
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "firestore.rules"
+      - "storage.rules"
       - "firebase.json"
       - ".github/workflows/firebase-rules.yml"
   workflow_dispatch:
@@ -15,8 +16,8 @@ permissions:
   id-token: write
 
 jobs:
-  deploy-firestore-rules:
-    name: Deploy Firestore security rules
+  deploy-firebase-rules:
+    name: Deploy Firestore and Storage security rules
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -36,5 +37,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore rules
-        run: firebase deploy --only firestore:rules --project mera-transporter-65126 --non-interactive
+      - name: Deploy Firestore and Storage rules
+        run: firebase deploy --only firestore:rules,storage --project mera-transporter-65126 --non-interactive
