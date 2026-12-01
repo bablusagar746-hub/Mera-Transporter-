@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isRider() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'rider';
+    }
+
+    function isDriver() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/drivers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/drivers/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() &&
+        (request.auth.uid == uid || isAdmin());
+
+      allow create: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.role == 'pending';
+
+      allow update: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+        request.resource.data.role == resource.data.role);
+
+      allow delete: if isAdmin();
+    }
+
+    match /customerProfiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create, update: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.uid == uid &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'name', 'phoneNumber', 'updatedAt'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.phoneNumber is string;
+
+      allow delete: if isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if isAdmin() ||
+        (signedIn() &&
+        request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.status == 'Available' &&
+        request.resource.data.assignedTo == null);
+
+      allow read: if isAdmin() ||
+        (signedIn() && (
+          resource.data.customerUid == request.auth.uid ||
+          (isRider() && (
+            resource.data.status == 'Available' ||
+            resource.data.assignedTo == request.auth.uid
+          )) ||
+          (isDriver() && (
+            resource.data.status == 'Available' ||
+            resource.data.driverUid == request.auth.uid
+          ))
+        ));
+
+      allow update: if isAdmin() ||
+
+        (isRider() &&
+          resource.data.status == 'Available' &&
+          request.resource.data.assignedTo == request.auth.uid &&
+          request.resource.data.status == 'Assigned'
+        ) ||
+
+        (isDriver() &&
+          resource.data.status == 'Available' &&
+          request.resource.data.driverUid == request.auth.uid &&
+          request.resource.data.status == 'Assigned' &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'driverUid', 'driverPhone', 'driverName',
+              'status', 'assignedAt'
+            ])
+        ) ||
+
+        (isDriver() &&
+          resource.data.driverUid == request.auth.uid &&
+          request.resource.data.driverUid == request.auth.uid &&
+          (
+            (
+              request.resource.data.status == 'In Progress' &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt'])
+            ) ||
+            (
+              request.resource.data.status == 'Completed' &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly([
+                  'status', 'completedAt', 'customerAmount',
+                  'paymentStatus', 'collectionStatus',
+                  'collectedAmount', 'remainingAmount',
+                  'collectedAt', 'collectedBy',
+                  'collectionMethod'
+                ])
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /drivers/{uid} {
+      allow read: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid);
+
+      allow create: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.uid == uid &&
+        request.resource.data.status == 'pending';
+
+      allow update: if isAdmin() ||
+        (signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.uid == uid &&
+        request.resource.data.status == resource.data.status);
+
+      allow delete: if isAdmin();
+    }
+
+    match /driverLocations/{uid} {
+      allow read: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid);
+
+      allow create, update: if isDriver() &&
+        request.auth.uid == uid &&
+        request.resource.data.driverUid == uid;
+
+      allow delete: if isAdmin();
+    }
+
+    match /codCollections/{bookingId} {
+      allow read: if isAdmin() ||
+        (signedIn() &&
+        resource.data.driverUid == request.auth.uid);
+
+      allow create, update: if isDriver() &&
+        request.resource.data.driverUid == request.auth.uid &&
+        exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverUid == request.auth.uid;
+
+      allow delete: if isAdmin();
+    }
+
+    match /driverPayments/{paymentId} {
+      allow read: if isAdmin() ||
+        (signedIn() &&
+        resource.data.driverUid == request.auth.uid);
+
+      allow create: if isAdmin() ||
+        (isDriver() &&
+        request.resource.data.driverUid == request.auth.uid);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /riders/{uid} {
+      allow read: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid);
+
+      allow create, update: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+        isRider() &&
+        request.resource.data.uid == request.auth.uid);
+
+      allow delete: if isAdmin();
+    }
+  }
+}
