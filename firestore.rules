@@ -69,7 +69,7 @@ service cloud.firestore {
         request.resource.data.keys().hasAll([
           'bookingNo', 'customerName', 'customerPhone', 'customerUid',
           'pickup', 'drop', 'receiverName', 'receiverPhone',
-          'vehicleType', 'distance', 'weight', 'fare', 'customerAmount',
+          'vehicleType', 'distance', 'fare', 'customerAmount',
           'paymentMode', 'paymentStatus', 'collectionStatus',
           'collectedAmount', 'remainingAmount', 'assignedTo',
           'status', 'createdBy', 'createdAt'
@@ -90,13 +90,10 @@ service cloud.firestore {
         request.resource.data.customerAmount == request.resource.data.fare &&
         request.resource.data.distance is number &&
         request.resource.data.distance > 0 &&
-        request.resource.data.weight is number &&
-        request.resource.data.weight > 0 &&
         request.resource.data.fare is number &&
         request.resource.data.fare > 0 &&
         (
           (request.resource.data.vehicleType == 'EV Loader' &&
-            request.resource.data.weight <= 350 &&
             request.resource.data.fare >= 200 &&
             (
               request.resource.data.distance * 30 <= 200 ||
@@ -105,7 +102,6 @@ service cloud.firestore {
             )
           ) ||
           (request.resource.data.vehicleType == 'L5 EV Loader' &&
-            request.resource.data.weight <= 500 &&
             request.resource.data.fare >= 250 &&
             (
               request.resource.data.distance * 35 <= 250 ||
