@@ -59,7 +59,7 @@ service cloud.firestore {
         (signedIn() &&
         request.resource.data.keys().hasOnly([
           'bookingNo', 'customerName', 'customerPhone', 'customerUid',
-          'pickup', 'drop', 'receiverName', 'receiverPhone',
+          'pickup', 'drop', 'pickupLat', 'pickupLon', 'dropLat', 'dropLon', 'receiverName', 'receiverPhone',
           'receiverAddress', 'vehicleType', 'vehicle', 'distance',
           'weight', 'goods', 'fare', 'customerAmount', 'paymentMode',
           'paymentStatus', 'collectionStatus', 'collectedAmount',
@@ -75,6 +75,10 @@ service cloud.firestore {
           'status', 'createdBy', 'createdAt'
         ]) &&
         request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.pickupLat is number &&
+        request.resource.data.pickupLon is number &&
+        request.resource.data.dropLat is number &&
+        request.resource.data.dropLon is number &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.status == 'Available' &&
         request.resource.data.assignedTo == null &&
