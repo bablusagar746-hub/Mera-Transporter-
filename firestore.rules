@@ -94,14 +94,20 @@ service cloud.firestore {
           (request.resource.data.vehicleType == 'EV Loader' &&
             request.resource.data.weight <= 350 &&
             request.resource.data.fare >= 200 &&
-            request.resource.data.fare >= request.resource.data.distance * 30 &&
-            request.resource.data.fare < request.resource.data.distance * 30 + 1
+            (
+              request.resource.data.distance * 30 <= 200 ||
+              (request.resource.data.fare >= request.resource.data.distance * 30 &&
+               request.resource.data.fare < request.resource.data.distance * 30 + 1)
+            )
           ) ||
           (request.resource.data.vehicleType == 'L5 EV Loader' &&
             request.resource.data.weight <= 500 &&
             request.resource.data.fare >= 250 &&
-            request.resource.data.fare >= request.resource.data.distance * 35 &&
-            request.resource.data.fare < request.resource.data.distance * 35 + 1
+            (
+              request.resource.data.distance * 35 <= 250 ||
+              (request.resource.data.fare >= request.resource.data.distance * 35 &&
+               request.resource.data.fare < request.resource.data.distance * 35 + 1)
+            )
           )
         ));
 
