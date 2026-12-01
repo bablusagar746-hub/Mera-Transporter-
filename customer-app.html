@@ -125,13 +125,25 @@ async function useCurrentPickup(){
   const pos=await getFreshFix();
   const lat=Number(pos.coords.latitude),lon=Number(pos.coords.longitude),accuracy=Math.round(Number(pos.coords.accuracy)||0);
   let label='Current Location ('+lat.toFixed(5)+', '+lon.toFixed(5)+')';
+  // Use a second reverse-geocoding provider first; keep the exact GPS coordinates regardless of address text.
   try{
-   const res=await fetch('https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&lang=en');
-   if(res.ok){const data=await res.json(),p=data.features&&data.features[0]&&data.features[0].properties;
-    if(p){const parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);
-     if(parts.length)label=[...new Set(parts)].join(', ');}
+   const url='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=en';
+   const res=await fetch(url,{headers:{Accept:'application/json'}});
+   if(res.ok){
+    const d=await res.json();
+    const parts=[d.locality||d.city,d.city&&d.city!==d.locality?d.city:null,d.principalSubdivision,d.postcode,d.countryName].filter(Boolean);
+    if(parts.length)label=[...new Set(parts)].join(', ');
    }
-  }catch(_){/* GPS coordinates remain usable if address lookup is unavailable. */}
+  }catch(_){/* Try Photon only if the alternative provider is unavailable. */}
+  if(label.startsWith('Current Location')){
+   try{
+    const res=await fetch('https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&lang=en');
+    if(res.ok){const data=await res.json(),p=data.features&&data.features[0]&&data.features[0].properties;
+     if(p){const parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);
+      if(parts.length)label=[...new Set(parts)].join(', ');}
+    }
+   }catch(_){/* Exact GPS coordinates remain usable if address lookup is unavailable. */}
+  }
   pickupPoint={label,lat,lon};$('pickup').value=label;
   $('pickupChosen').textContent='✓ Live GPS Pickup: '+label+' (लगभग '+accuracy+' मीटर accuracy)';
   if(accuracy>100)$('pickupChosen').textContent+=' — GPS signal कमजोर है; खुले स्थान पर दोबारा कोशिश करें।';
