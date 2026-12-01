@@ -91,14 +91,56 @@ function showMsg(id,msg,type='ok'){const e=$(id);e.textContent=msg;e.className='
 function hideMsg(id){$(id).className='notice';}
 function mapsLink(field,anchor){const v=$(field).value.trim();$(anchor).href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v);}
 let pickupPoint=null,dropPoint=null,routeReady=false,routeRequestId=0;
-async function searchLocation(kind){const field=$(kind),box=$(kind+'Results'),query=field.value.trim();box.innerHTML='';if(query.length<3){showMsg('bookingMsg','कम से कम 3 अक्षर का पता लिखें।','err');return;}box.innerHTML='<div class="hint">लोकेशन खोज रहे हैं…</div>';try{const url='https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&limit=8&lang=en';const res=await fetch(url,{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('लोकेशन सेवा अभी उपलब्ध नहीं है।');const data=await res.json();const items=(data.features||[]).filter(x=>x.geometry&&x.geometry.coordinates);if(!items.length){box.innerHTML='<div class="hint">लोकेशन नहीं मिली। थोड़ा और पूरा पता लिखकर फिर खोजें।</div>';return;}box.innerHTML=items.map((x,i)=>{const p=x.properties||{},parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);const label=[...new Set(parts)].join(', ')||[p.osm_value,p.type,p.city,p.state].filter(Boolean).join(', ');return '<button type="button" class="locationOption" data-index="'+i+'"><b>'+safe(p.name||p.street||p.district||p.city||'लोकेशन')+'</b><small>'+safe(label)+'</small></button>';}).join('');box.querySelectorAll('.locationOption').forEach(btn=>btn.addEventListener('click',()=>selectLocation(kind,items[Number(btn.dataset.index)])));}catch(err){box.innerHTML='<div class="notice err">लोकेशन खोजने में दिक्कत: '+safe(err.message)+'</div>';}}
-function selectLocation(kind,item){const p=item.properties||{},coords=item.geometry.coordinates;const parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);const label=[...new Set(parts)].join(', ');const point={label,lon:Number(coords[0]),lat:Number(coords[1])};if(kind==='pickup'){pickupPoint=point;$('pickupChosen').textContent='✓ Pickup चुना: '+label;}else{dropPoint=point;$('dropChosen').textContent='✓ Drop चुना: '+label;}$(kind+'Results').innerHTML='';$(kind).value=label;calculateRoute();}
-// Show address suggestions while typing, biased toward Faridabad; other cities remain searchable.
+const addressSearchRequestIds={pickup:0,drop:0};
+function normalizeNominatimResult(x){
+ const a=x.address||{},road=a.road||a.pedestrian||a.footway||a.path||a.residential||'';
+ const city=a.city||a.town||a.village||a.municipality||a.county||'';
+ const name=road||a.neighbourhood||a.suburb||a.hamlet||a.locality||x.name||String(x.display_name||'').split(',')[0];
+ return {geometry:{coordinates:[Number(x.lon),Number(x.lat)]},properties:{name,street:road,housenumber:a.house_number||'',district:a.city_district||a.district||a.county||'',city,state:a.state||'',postcode:a.postcode||'',country:a.country||'India',source:'nominatim'}};
+}
+function renderLocationResults(kind,items,requestId){
+ const box=$(kind+'Results');
+ if(requestId!==addressSearchRequestIds[kind])return;
+ if(!items.length){box.innerHTML='<div class="hint">लोकेशन नहीं मिली। सड़क का नाम + सेक्टर/शहर लिखकर खोजें।</div>';return;}
+ box.innerHTML=items.map((x,i)=>{const p=x.properties||{},parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);const label=[...new Set(parts)].join(', ')||[p.osm_value,p.type,p.city,p.state].filter(Boolean).join(', ');return '<button type="button" class="locationOption" data-index="'+i+'"><b>'+safe(p.name||p.street||p.district||p.city||'लोकेशन')+'</b><small>'+safe(label)+'</small></button>';}).join('');
+ box.querySelectorAll('.locationOption').forEach(btn=>btn.addEventListener('click',()=>selectLocation(kind,items[Number(btn.dataset.index)])));
+}
+async function searchLocation(kind){
+ const field=$(kind),box=$(kind+'Results'),query=field.value.trim(),requestId=++addressSearchRequestIds[kind];
+ box.innerHTML='';
+ if(query.length<3){return;}
+ box.innerHTML='<div class="hint">सड़क और लोकेशन खोज रहे हैं…</div>';
+ let items=[];
+ try{
+  const photonUrl='https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&limit=10&lang=en';
+  const photonRes=await fetch(photonUrl,{headers:{Accept:'application/json'},cache:'no-store'});
+  if(photonRes.ok){const data=await photonRes.json();items=(data.features||[]).filter(x=>x.geometry&&x.geometry.coordinates);}
+ }catch(_){/* Try the independent road/address search below. */}
+ if(requestId!==addressSearchRequestIds[kind])return;
+ if(!items.length){
+  try{
+   const nominatimUrl='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=in&accept-language=en&q='+encodeURIComponent(query);
+   const nominatimRes=await fetch(nominatimUrl,{headers:{Accept:'application/json'},cache:'no-store'});
+   if(nominatimRes.ok){const data=await nominatimRes.json();items=(data||[]).filter(x=>x.lat&&x.lon).map(normalizeNominatimResult);}
+  }catch(_){/* Both search services may be temporarily unavailable. */}
+ }
+ if(requestId!==addressSearchRequestIds[kind])return;
+ renderLocationResults(kind,items,requestId);
+}
+function selectLocation(kind,item){
+ const p=item.properties||{},coords=item.geometry.coordinates;
+ const parts=[p.name,p.street,p.housenumber,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);
+ const label=[...new Set(parts)].join(', ')||String(p.display_name||'चुनी गई लोकेशन');
+ const point={label,lon:Number(coords[0]),lat:Number(coords[1]),source:'address_search',addressSource:p.source||'photon'};
+ if(kind==='pickup'){pickupPoint=point;$('pickupChosen').textContent='✓ Pickup चुना: '+label;}else{dropPoint=point;$('dropChosen').textContent='✓ Drop चुना: '+label;}
+ $(kind+'Results').innerHTML='';$(kind).value=label;calculateRoute();
+}
+// Live suggestions for both pickup and drop. A new keystroke invalidates any older response.
 let addressSearchTimers={pickup:null,drop:null};
 ['pickup','drop'].forEach(kind=>$(kind).addEventListener('input',()=>{
- clearTimeout(addressSearchTimers[kind]);
+ clearTimeout(addressSearchTimers[kind]);addressSearchRequestIds[kind]++;
  const query=$(kind).value.trim();
- if(query.length>=3)addressSearchTimers[kind]=setTimeout(()=>searchLocation(kind),650);
+ if(query.length>=3)addressSearchTimers[kind]=setTimeout(()=>searchLocation(kind),900);
  else $(kind+'Results').innerHTML='';
 }));
 async function useCurrentPickup(){
