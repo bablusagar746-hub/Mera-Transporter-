@@ -330,14 +330,21 @@ function trackingTarget(b){
  return {delivery,lat:Number(lat),lon:Number(lon),label:delivery?'Receiver / Drop Location':'Pickup Location'};
 }
 async function updateTrackingLocation(b,loc){
- if(!loc||typeof loc.latitude!=='number'||typeof loc.longitude!=='number'){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
  ensureTrackingMap(b);if(!trackingMap)return;
- const here=[loc.latitude,loc.longitude],target=trackingTarget(b);
- const heading=Number.isFinite(Number(loc.heading))?Number(loc.heading):0;
+ const target=trackingTarget(b);
+ const heading=Number.isFinite(Number(loc?.heading))?Number(loc.heading):0;
  const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+heading+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
- if(!driverMarker)driverMarker=L.marker(here,{icon:vehicleIcon,zIndexOffset:1000}).addTo(trackingMap).bindPopup('🚚 Driver की Live Location');else driverMarker.setLatLng(here).setIcon(vehicleIcon);
- if(pickupMarker)trackingMap.fitBounds(L.latLngBounds([here,pickupMarker.getLatLng()]).pad(.2));
- if(b.status==='Completed'){$('trackEta').textContent='✓ Delivery पूरी हो गई है।';return;}
+ if(b.status==='Completed'&&Number.isFinite(target.lat)&&Number.isFinite(target.lon)){
+  const destination=[target.lat,target.lon];
+  if(!driverMarker)driverMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1200}).addTo(trackingMap).bindPopup('✓ Driver Receiver के स्थान पर पहुँचा');
+  else driverMarker.setLatLng(destination).setIcon(vehicleIcon);
+  if(driverRouteLine){trackingMap.removeLayer(driverRouteLine);driverRouteLine=null;}
+  trackingMap.setView(destination,15);
+  $('trackEta').textContent='✓ Delivery पूरी हो गई है।';
+  return;
+ }
+ if(!loc||typeof loc.latitude!=='number'||typeof loc.longitude!=='number'){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
+ const here=[loc.latitude,loc.longitude];
  if(b.status==='Reached Receiver'){$('trackEta').textContent='📍 Driver Receiver के पते पर पहुँच गया है।';return;}
  const seq=++etaRequest;
  try{if(!Number.isFinite(target.lat)||!Number.isFinite(target.lon))throw Error('Destination coordinates missing');const url='https://router.project-osrm.org/route/v1/driving/'+loc.longitude+','+loc.latitude+';'+target.lon+','+target.lat+'?overview=full&geometries=geojson';const res=await fetch(url);const data=await res.json();if(seq!==etaRequest)return;if(data.code!=='Ok'||!data.routes?.length)throw Error('Route unavailable');const route=data.routes[0];const coords=route.geometry.coordinates.map(x=>[x[1],x[0]]);if(driverRouteLine)driverRouteLine.setLatLngs(coords);else driverRouteLine=L.polyline(coords,{color:'#0878df',weight:5,opacity:.8}).addTo(trackingMap);trackingMap.fitBounds(L.latLngBounds([here,[target.lat,target.lon]]).pad(.2));const mins=Math.max(1,Math.round(route.duration/60));$('trackEta').textContent=target.delivery?'⏱️ Driver लगभग '+mins+' मिनट में Receiver के पते पर पहुँच सकता है • '+(route.distance/1000).toFixed(1)+' km बाकी':'⏱️ Driver लगभग '+mins+' मिनट में Pickup पर पहुँच सकता है • '+(route.distance/1000).toFixed(1)+' km बाकी';}
