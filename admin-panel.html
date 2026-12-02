@@ -163,11 +163,12 @@
 
         <section id="dashboardPage">
             <div class="stats-grid" id="homeStatsGrid">
-                <div class="glass stat-card dashboard-counter-card" data-counter-action="online-drivers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-signal"></i></div><div class="label">Online Drivers</div><div class="value" id="homeOnlineDrivers">0</div><div class="change">अभी Online</div></div>
+                <div class="glass stat-card dashboard-counter-card" data-counter-action="online-drivers" role="button" tabindex="0"><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-signal"></i></div><div class="label">Online Drivers</div><div class="value" id="homeOnlineDrivers">0</div><div class="change">अभी Online</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="new-bookings" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(56,189,248,.12);color:var(--primary);"><i class="fas fa-calendar-plus"></i></div><div class="label">New Bookings</div><div class="value" id="homeNewBookings">0</div><div class="change">Available / Pending</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="completed-bookings" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-circle-check"></i></div><div class="label">Booking Completed</div><div class="value" id="homeCompletedBookings">0</div><div class="change">Completed / Delivered</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="customers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-mobile-screen-button"></i></div><div class="label">Customer App Users</div><div class="value" id="homeCustomerUsers">0</div><div class="change">Registered customer accounts</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="all-drivers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(234,179,8,.12);color:var(--warning);"><i class="fas fa-id-card"></i></div><div class="label">Total Drivers</div><div class="value" id="homeTotalDrivers">0</div><div class="change">All registered drivers</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#c084fc;"><i class="fas fa-indian-rupee-sign"></i></div><div class="label">Today Revenue</div><div class="value" id="homeDailyRevenue">₹0</div><div class="change">आज की Completed Bookings</div></div>
             </div>
             <div class="two-col">
                 <div class="two-col">
@@ -290,6 +291,8 @@
           $id('homeCompletedBookings').textContent=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).length;
           $id('homeCustomerUsers').textContent=allLiveCustomers.length;
           $id('homeTotalDrivers').textContent=allLiveDrivers.length;
+          const todayKey=new Date().toDateString();const dailyRevenue=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))&&b.completedAt?.toDate&&b.completedAt.toDate().toDateString()===todayKey).reduce((sum,b)=>sum+Number(b.collectedAmount??b.fare??0),0);
+          $id('homeDailyRevenue').textContent='₹'+dailyRevenue.toLocaleString('en-IN');
           $id('revenueVal').textContent='₹'+revenue.toLocaleString('en-IN');$id('bookingCountBadge').textContent=allLiveBookings.length;
         }
         function renderLiveCustomers(){const box=$id('liveCustomersList');if(!box)return;$id('customerCountLabel').textContent=allLiveCustomers.length+' CUSTOMERS';box.innerHTML=allLiveCustomers.length?allLiveCustomers.map(c=>'<div class="vehicle-item"><div class="vehicle-info"><b>'+safeLive(c.name||'Customer')+'</b><div class="plate">'+safeLive(c.phoneNumber||c.phone||'Phone not available')+'</div><div class="plate">'+safeLive(c.email||'')+'</div></div><span class="pay-pill office">REGISTERED</span></div>').join(''):'<div class="empty-row">अभी कोई Customer Profile registered नहीं है।</div>';}
