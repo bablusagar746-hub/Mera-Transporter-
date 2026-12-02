@@ -398,7 +398,9 @@ function renderTracking(b){
  $('trackStatus').style.display=b.status==='Reached Receiver'?'none':'';
  $('trackEta').style.display=b.status==='Reached Receiver'?'none':'';
  $('trackStatus').textContent=statusMessages[b.status]||('Booking Status: '+String(b.status||'Pending'));
- const canCancel=['Available','Assigned','Accepted'].includes(b.status);\n $('cancelReasonWrap').classList.toggle('hidden',!['Assigned','Accepted'].includes(b.status));\n $('cancelTrackingBooking').textContent=['Assigned','Accepted'].includes(b.status)?'✖ Booking Cancel करें (कारण चुनें)':'✖ Booking Cancel करें';
+ const canCancel=['Available','Assigned','Accepted'].includes(b.status);
+ $('cancelReasonWrap').classList.toggle('hidden',!['Assigned','Accepted'].includes(b.status));
+ $('cancelTrackingBooking').textContent=['Assigned','Accepted'].includes(b.status)?'✖ Booking Cancel करें (कारण चुनें)':'✖ Booking Cancel करें';
  $('cancelTrackingBooking').classList.toggle('hidden',!canCancel);
  $('cancelTrackingBooking').disabled=false;
  $('cancelBookingMsg').textContent=b.status==='Cancelled'?'यह Booking Cancel हो चुकी है।':(canCancel?'Driver के स्वीकार करने से पहले आप Booking Cancel कर सकते हैं।':'Driver ने Booking स्वीकार कर ली है। Cancel करने के लिए कारण चुनें।');
