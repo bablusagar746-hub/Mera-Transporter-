@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mera Transporter — Premium Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
         :root {
@@ -47,7 +49,7 @@
         .status{display:inline-block;padding:4px 14px;border-radius:20px;font-size:.75rem;font-weight:600}
         .status.transit{background:rgba(56,189,248,.15);color:var(--primary)}.status.delivered{background:rgba(34,197,94,.15);color:var(--success)}
         .status.pending{background:rgba(234,179,8,.15);color:var(--warning)}.status.cancelled{background:rgba(239,68,68,.15);color:var(--danger)}
-        .tracking-map{width:100%;height:200px;background:rgba(0,0,0,.2);border-radius:14px;position:relative;overflow:hidden;margin-top:12px}
+        .tracking-map{width:100%;height:200px;background:rgba(0,0,0,.2);border-radius:14px;position:relative;overflow:hidden;margin-top:12px}#realDriverMap{height:62vh;min-height:360px;border-radius:14px;overflow:hidden;background:#111827}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#172235;color:#e5eef9}.leaflet-popup-content{font-size:13px;line-height:1.5}.track-driver-row{padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08)}
         .tracking-map svg{width:100%;height:100%}.map-route-line{stroke:var(--primary);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:8,6;animation:dash-move 1s linear infinite}
         @keyframes dash-move{to{stroke-dashoffset:-14}}.map-marker{fill:var(--primary);filter:drop-shadow(0 0 6px var(--primary-glow))}
         .map-marker-inner{fill:#0b1120}.map-city{fill:var(--text-dim);font-size:10px}.map-highway{stroke:rgba(255,255,255,.06);stroke-width:1;fill:none}
@@ -121,7 +123,7 @@
         <div class="nav-item" data-page="bookings" id="bookingsNav"><i class="fas fa-calendar-check"></i> Bookings <span class="badge" id="bookingCountBadge">0</span></div>
         <div class="nav-item" data-page="vehicles" id="vehiclesNav"><i class="fas fa-truck"></i> Vehicles</div>
         <div class="nav-item" data-page="drivers" id="driversNav"><i class="fas fa-users"></i> Drivers</div>
-        <div class="nav-item"><i class="fas fa-map-marked-alt"></i> Live Tracking <span class="badge" style="background:var(--success);color:#0b1120;">LIVE</span></div>
+        <div class="nav-item" data-page="tracking" id="trackingNav"><i class="fas fa-map-marked-alt"></i> Live Tracking <span class="badge" style="background:var(--success);color:#0b1120;">LIVE</span></div>
         <div class="nav-item" data-page="reports" id="reportsNav"><i class="fas fa-chart-line"></i> Reports</div>
         <div class="nav-item" data-page="payments"><i class="fas fa-wallet"></i> Payments <span class="badge" id="paymentNavBadge">COD</span></div>
         <div class="sidebar-footer"><div class="nav-item"><i class="fas fa-cog"></i> Settings</div><div class="nav-item" id="adminLogout"><i class="fas fa-sign-out-alt"></i> Logout</div></div>
@@ -145,20 +147,7 @@
                 <div class="glass stat-card"><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-indian-rupee-sign"></i></div><div class="label">Revenue (This Month)</div><div class="value" id="revenueVal">₹8.42L</div><div class="change up"><i class="fas fa-arrow-up"></i> +8.4%</div></div>
             </div>
             <div class="two-col">
-                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600"><span class="live-dot"></span> Live Tracking</h3><span class="text-dim" style="font-size:.75rem;">Trip #TR-1024</span></div>
-                    <div class="tracking-map"><svg viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M30,90 Q100,30 180,70 Q260,110 340,50 Q370,35 390,60" class="map-highway"/><path d="M30,130 Q120,100 200,120 Q280,140 370,100" class="map-highway"/>
-                    <path d="M40,30 L120,50 L200,90 L280,110 L360,80" class="map-route-line"/>
-                    <circle cx="40" cy="30" r="6" class="map-marker"/><circle cx="40" cy="30" r="3" class="map-marker-inner"/><text x="30" y="18" class="map-city">Delhi</text>
-                    <circle cx="200" cy="90" r="5" class="map-marker" style="fill:var(--warning);"/><circle cx="200" cy="90" r="2.5" class="map-marker-inner"/><text x="190" y="80" class="map-city">Jaipur</text>
-                    <circle cx="360" cy="80" r="6" class="map-marker"/><circle cx="360" cy="80" r="3" class="map-marker-inner"/><text x="345" y="68" class="map-city">Mumbai</text>
-                    <g transform="translate(240,100)"><circle cx="0" cy="0" r="10" class="map-progress" opacity=".2"></circle><circle cx="0" cy="0" r="6" class="map-progress"></circle><text x="-4" y="3" style="fill:#0b1120;font-size:7px;font-weight:700;">🚛</text></g>
-                    <text x="225" y="128" style="fill:var(--success);font-size:8px;font-weight:600;">🚛 En Route · 65% Complete</text><text x="250" y="145" style="fill:var(--text-dim);font-size:7px;">ETA: 4h 20min</text>
-                    </svg></div>
-                    <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;font-size:.75rem;"><div><span class="text-dim">Driver:</span> <b>Rajesh Kumar</b></div><div><span class="text-dim">Vehicle:</span> <b>Tata LPT 1618</b></div><div><span class="text-dim">Speed:</span> <b style="color:var(--primary);" id="liveSpeed">62 km/h</b></div></div>
-                </div>
-            </div>
-            <div class="two-col">
+                <div class="two-col">
                 <div class="glass" style="display:flex;flex-direction:column;gap:14px;"><h3 class="fw-600">Quick Actions</h3>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                     <div style="background:rgba(56,189,248,.1);color:var(--primary);padding:16px;border-radius:14px;text-align:center;cursor:pointer;border:1px solid rgba(56,189,248,.15);"><i class="fas fa-plus" style="font-size:1.4rem;margin-bottom:6px;display:block;"></i><span style="font-size:.85rem;font-weight:600;">New Booking</span></div>
@@ -171,6 +160,7 @@
             </div>
         </section>
 
+        <section class="payment-section" id="trackingPage"><div class="glass"><div class="flex-between mb-2"><h2>Live Driver Tracking</h2><span class="text-dim" id="trackingLiveCount">0 drivers online</span></div><p class="text-dim" style="font-size:.85rem;margin-bottom:12px">Driver App में Online और Location permission चालू होने पर GPS यहाँ live दिखाई देगा।</p><div id="realDriverMap"></div><div id="liveTrackingDrivers" style="margin-top:16px"><div class="empty-row">Live location का इंतज़ार है…</div></div></div></section>
         <section class="payment-section" id="vehiclesPage"><div class="glass"><h2>Vehicle Fleet</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Fleet status और vehicles की जानकारी।</p><div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Vehicle Fleet Status</h3><span class="text-dim" style="font-size:.75rem;">18 available</span></div>
                     <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Tata LPT 1618</div><div class="plate">HR-38-AB-1234 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
                     <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Ashok Leyland 412</div><div class="plate">HR-38-XY-5678 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
@@ -250,7 +240,7 @@
     <script>
         const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f",measurementId:"G-45GVXXDK1Q"};
         if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allDriverActivities=[],driverStatusFilter='all';let stopBookings=null,stopPayments=null,stopDrivers=null,stopCod=null,stopDriverActivities=null;let allCodCollections=[];
+        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allDriverActivities=[],allLiveLocations=[],driverStatusFilter='all';let stopBookings=null,stopPayments=null,stopDrivers=null,stopCod=null,stopDriverActivities=null,stopDriverLocations=null;let trackingMap=null,trackingMarkers=new Map();let allCodCollections=[];
         const $id=id=>document.getElementById(id);const safeLive=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const loginMsg=t=>{$id('adminLoginMessage').textContent=t};
         function openAdmin(){document.body.classList.add('admin-authenticated');$id('adminLoginGate').style.display='none';}
@@ -262,6 +252,7 @@
           stopPayments=db.collection('payments').orderBy('createdAt','desc').onSnapshot(s=>{allLivePayments=s.docs.map(d=>({id:d.id,...d.data()}));payments=allLivePayments;renderPayments();},e=>console.error('Payments listener',e));
           stopDrivers=db.collection('drivers').onSnapshot(s=>{allLiveDrivers=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveDrivers();updateLiveStats();},e=>{console.error('Drivers listener',e);$id('liveDriversList').innerHTML='<div class=\"empty-row\">Drivers load nahi hue: '+safeLive(e.message)+'</div>';});
           stopDriverActivities=db.collection('driverActivity').orderBy('createdAt','desc').limit(100).onSnapshot(s=>{allDriverActivities=s.docs.map(d=>({id:d.id,...d.data()}));renderDriverActivities();},e=>{console.error('Driver activity listener',e);$id('driverActivityList').innerHTML='<div class=\"empty-row\">Driver activity load nahi hui: '+safeLive(e.message)+'</div>';});
+          stopDriverLocations=db.collection("driverLocations").onSnapshot(s=>{allLiveLocations=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveTracking();},e=>{console.error("Driver location listener",e);$id("liveTrackingDrivers").innerHTML='<div class="empty-row">Live location load नहीं हुई: '+safeLive(e.message)+'</div>';});
           stopCod=db.collection('codCollections').onSnapshot(s=>{allCodCollections=s.docs.map(d=>({id:d.id,...d.data()}));renderCodLedger();},e=>{console.error('COD ledger listener',e);$id('codLedgerRows').innerHTML='<tr><td colspan=\"7\" class=\"empty-row\">COD ledger load nahi hua: '+safeLive(e.message)+'</td></tr>';});
         }
         function renderCodLedger(){
@@ -285,6 +276,10 @@
           body.innerHTML=rows.length?rows.map(b=>`<tr><td>#${safeLive(b.bookingNo||b.id.slice(0,8))}</td><td>${safeLive(b.customerName)}</td><td>${safeLive(b.pickup)} → ${safeLive(b.drop)}</td><td><span class="status ${b.status==='Delivered'?'delivered':b.status==='Available'?'pending':'transit'}">${safeLive(b.status||'Pending')}</span></td></tr>`).join(''):'<tr><td colspan="4" class="empty-row">Abhi koi booking nahi hai.</td></tr>';
           $id('liveBookingsList').innerHTML=allLiveBookings.length?allLiveBookings.map(b=>`<div class="vehicle-item"><div class="vehicle-info"><b>${safeLive(b.bookingNo||b.id)}</b><div class="plate">${safeLive(b.customerName)} · ${safeLive(b.pickup)} → ${safeLive(b.drop)}</div><div class="plate">${safeLive(b.vehicleType||'')} · ₹${Number(b.fare||0).toLocaleString('en-IN')} · ${safeLive(b.status)}</div></div><span class="pay-pill ${b.status==='Delivered'?'office':'pending'}">${safeLive(b.status)}</span></div>`).join(''):'Abhi koi booking nahi hai.';
         }
+        function initTrackingMap(){if(trackingMap||!window.L)return;trackingMap=L.map('realDriverMap').setView([28.4089,77.3178],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(trackingMap);setTimeout(()=>trackingMap.invalidateSize(),250);}
+        function compassDirection(deg){if(deg===null||deg===undefined||!Number.isFinite(Number(deg)))return 'दिशा उपलब्ध नहीं';return ['उत्तर','उत्तर-पूर्व','पूर्व','दक्षिण-पूर्व','दक्षिण','दक्षिण-पश्चिम','पश्चिम','उत्तर-पश्चिम'][Math.round(Number(deg)/45)%8];}
+        function renderLiveTracking(){const online=allLiveLocations.filter(d=>d.online===true&&Number.isFinite(Number(d.latitude))&&Number.isFinite(Number(d.longitude)));$id('trackingLiveCount').textContent=online.length+' drivers online';initTrackingMap();if(trackingMap){const ids=new Set(online.map(d=>d.id));for(const [id,m] of trackingMarkers){if(!ids.has(id)){trackingMap.removeLayer(m);trackingMarkers.delete(id);}}online.forEach(d=>{const speed=Number.isFinite(Number(d.speed))?Math.round(Number(d.speed)*3.6):0;const popup='<b>'+safeLive(d.driverName||'Driver')+'</b><br>'+safeLive(d.vehicleNo||d.vehicleType||'Vehicle')+'<br>Speed: '+speed+' km/h<br>दिशा: '+compassDirection(d.heading);let m=trackingMarkers.get(d.id);if(!m){m=L.marker([Number(d.latitude),Number(d.longitude)]).addTo(trackingMap);trackingMarkers.set(d.id,m);}m.setLatLng([Number(d.latitude),Number(d.longitude)]).bindPopup(popup);});if(online.length){trackingMap.fitBounds(L.latLngBounds(online.map(d=>[Number(d.latitude),Number(d.longitude)])),{padding:[35,35],maxZoom:15});}}
+          $id('liveTrackingDrivers').innerHTML=online.length?online.map(d=>{const speed=Number.isFinite(Number(d.speed))?Math.round(Number(d.speed)*3.6):0;const when=d.updatedAt?.toDate?d.updatedAt.toDate().toLocaleString('en-IN'):'अभी अपडेट हुआ';const maps='https://www.google.com/maps?q='+encodeURIComponent(d.latitude+','+d.longitude);return '<div class="track-driver-row"><b>'+safeLive(d.driverName||'Driver')+'</b> · <span style="color:#22c55e">ONLINE</span><div class="text-dim" style="font-size:.82rem;margin-top:4px">'+safeLive(d.vehicleNo||d.vehicleType||'Vehicle')+' · '+speed+' km/h · दिशा: '+compassDirection(d.heading)+'</div><div class="text-dim" style="font-size:.78rem">Last GPS: '+safeLive(when)+' · Accuracy: '+safeLive(d.accuracy||'—')+' m</div><a target="_blank" rel="noopener" href="'+maps+'" style="display:inline-block;margin-top:6px;color:#38bdf8">Google Maps पर खोलें</a></div>';}).join(''):'<div class="empty-row">अभी कोई live GPS location नहीं मिली। Driver App में Online करके Location permission Allow करें।</div>';}
         function renderDriverActivities(){
           const box=$id('driverActivityList');if(!box)return;
           const labels={online:'Driver Online हुआ',offline:'Driver Offline हुआ',booking_accepted:'Booking स्वीकार की',trip_status_changed:'Trip Status बदला',trip_completed:'Trip पूरी की',profile_updated:'Driver Profile अपडेट की',vehicle_updated:'Vehicle Details अपडेट की'};
@@ -341,11 +336,11 @@
 
         // Page navigation
         function showPage(page){
-            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers',isReports=page==='reports',isVehicles=page==='vehicles';
-            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers&&!isReports&&!isVehicles)?'block':'none';
+            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers',isReports=page==='reports',isVehicles=page==='vehicles',isTracking=page==='tracking';
+            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers&&!isReports&&!isVehicles&&!isTracking)?'block':'none';
             document.getElementById('paymentsPage').classList.toggle('visible',isPayments);
-            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);document.getElementById('reportsPage').classList.toggle('visible',isReports);document.getElementById('vehiclesPage').classList.toggle('visible',isVehicles);
-            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':isReports?'Reports & Analytics <span>Admin</span>':isVehicles?'Vehicle Fleet <span>Admin</span>':'Good morning, <span>Admin</span>';
+            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);document.getElementById('reportsPage').classList.toggle('visible',isReports);document.getElementById('vehiclesPage').classList.toggle('visible',isVehicles);document.getElementById('trackingPage').classList.toggle('visible',isTracking);if(isTracking){initTrackingMap();setTimeout(()=>trackingMap&&trackingMap.invalidateSize(),300);renderLiveTracking();}
+            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':isReports?'Reports & Analytics <span>Admin</span>':isVehicles?'Vehicle Fleet <span>Admin</span>':isTracking?'Live Tracking <span>Admin</span>':'Good morning, <span>Admin</span>';
             document.querySelectorAll('.sidebar .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
             document.querySelectorAll('.bottom-nav-item').forEach((n,i)=>n.classList.toggle('active',isPayments?i===2:(isBookings?i===1:(isDrivers?i===4:i===0))));
             if(window.innerWidth<=768){sidebar.classList.remove('open');overlay.classList.remove('open')}
