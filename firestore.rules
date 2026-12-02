@@ -59,12 +59,12 @@ service cloud.firestore {
         (signedIn() &&
         request.resource.data.keys().hasOnly([
           'bookingNo', 'customerName', 'customerPhone', 'customerUid',
-          'pickup', 'drop', 'pickupLat', 'pickupLon', 'dropLat', 'dropLon', 'receiverName', 'receiverPhone',
-          'receiverAddress', 'vehicleType', 'vehicle', 'distance',
-          'weight', 'goods', 'fare', 'customerAmount', 'paymentMode',
-          'paymentStatus', 'collectionStatus', 'collectedAmount',
-          'remainingAmount', 'assignedTo', 'status', 'createdBy',
-          'createdAt', 'source'
+          'pickup', 'drop', 'pickupLat', 'pickupLon', 'dropLat', 'dropLon',
+          'pickupAccuracyMeters', 'pickupLocationSource', 'pickupAddressSource', 'pickupGpsCapturedAt',
+          'receiverName', 'receiverPhone', 'receiverAddress', 'vehicleType', 'vehicle', 'distance',
+          'weight', 'goods', 'fare', 'customerAmount', 'mcdTollAmount', 'mcdTollStatus', 'mcdTollNote',
+          'paymentMode', 'paymentStatus', 'collectionStatus', 'collectedAmount',
+          'remainingAmount', 'assignedTo', 'status', 'createdBy', 'createdAt', 'source'
         ]) &&
         request.resource.data.keys().hasAll([
           'bookingNo', 'customerName', 'customerPhone', 'customerUid',
