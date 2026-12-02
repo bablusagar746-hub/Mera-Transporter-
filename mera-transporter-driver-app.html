@@ -279,7 +279,7 @@ async function completeTrip(b){try{
  if(cashCollected>total)throw Error("जमा रकम कुल किराये से अधिक नहीं हो सकती।");
  const collected=Math.min(cashCollected,total),remaining=Math.max(0,total-collected);
  const amount=Number(b.driverPayAmount||0);
- const total=Number(b.customerAmount??b.fare)||0;const paid=collected;const paymentStatus=remaining<=0?"collected":paid>0?"partial":"pending";
+ const paid=collected;const paymentStatus=remaining<=0?"collected":paid>0?"partial":"pending";
  await setDoc(doc(db,"codCollections",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,driverName:driver.name||"Driver",customerUid:b.customerUid||"",customerName:b.customerName||"Customer",customerPhone:b.customerPhone||"",customerAmount:total,amount:cashCollected,collectedAmount:paid,remainingAmount:remaining,settlementStatus:"with_driver",collectionStatus:paymentStatus,collectedAt:serverTimestamp(),paymentMethod:mode.includes("upi")?"UPI":"Cash",paymentMode:b.paymentMode||"COD Cash"});
  await setDoc(doc(db,"bookings",b.id),{status:"Completed",completedAt:serverTimestamp(),collectedAmount:paid,remainingAmount:remaining,paymentStatus,collectionStatus:paymentStatus,collectedAt:paid>0?serverTimestamp():null,collectedBy:auth.currentUser.uid,collectionMethod:mode.includes("upi")?"UPI":"Cash"}, {merge:true});await logDriverActivity("trip_completed",{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverPayAmount:amount});
  if(amount>0){await setDoc(doc(db,"driverPayments",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,amount,status:"pending",createdAt:serverTimestamp()},{merge:true});}
