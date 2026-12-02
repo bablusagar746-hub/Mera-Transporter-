@@ -274,7 +274,7 @@ async function completeTrip(b){try{
    if(entered===null)return;
    const cash=Number(entered);
    if(!Number.isFinite(cash)||cash<0)throw Error("COD रकम सही दर्ज करें");
-   await setDoc(doc(db,"codCollections",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,amount:cash,settlementStatus:"pending",collectedAt:serverTimestamp(),paymentMode:"COD"},{merge:true});
+   const total=Number(b.customerAmount??b.fare)||0;const collected=Math.min(cash,total);const remaining=Math.max(0,total-collected);await setDoc(doc(db,"codCollections",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,driverName:driver.name||"Driver",customerUid:b.customerUid||"",customerName:b.customerName||"Customer",customerPhone:b.customerPhone||"",customerAmount:total,amount:cash,collectedAmount:collected,remainingAmount:remaining,settlementStatus:"with_driver",collectionStatus:remaining>0?"partial":"collected",collectedAt:serverTimestamp(),paymentMethod:"Cash",paymentMode:b.paymentMode||"COD Cash"});
  }
  const amount=Number(b.driverPayAmount||0);
  await setDoc(doc(db,"bookings",b.id),{status:"Completed",completedAt:serverTimestamp()}, {merge:true});await logDriverActivity("trip_completed",{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverPayAmount:amount});
