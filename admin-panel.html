@@ -144,9 +144,6 @@
                 <div class="glass stat-card"><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-indian-rupee-sign"></i></div><div class="label">Revenue (This Month)</div><div class="value" id="revenueVal">₹8.42L</div><div class="change up"><i class="fas fa-arrow-up"></i> +8.4%</div></div>
             </div>
             <div class="two-col">
-                <div class="glass"><div class="flex-between mb-4"><h3 class="fw-600">Recent Bookings</h3><span class="text-dim" style="font-size:.8rem;cursor:pointer;">View All <i class="fas fa-arrow-right"></i></span></div>
-                    <div class="table-wrap"><table><thead><tr><th>Booking ID</th><th>Customer</th><th>Route</th><th>Status</th></tr></thead><tbody id="recentBookingRows"><tr><td colspan="4" class="empty-row">Firebase se bookings load ho rahi hain…</td></tr></tbody></table></div>
-                </div>
                 <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600"><span class="live-dot"></span> Live Tracking</h3><span class="text-dim" style="font-size:.75rem;">Trip #TR-1024</span></div>
                     <div class="tracking-map"><svg viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
                     <path d="M30,90 Q100,30 180,70 Q260,110 340,50 Q370,35 390,60" class="map-highway"/><path d="M30,130 Q120,100 200,120 Q280,140 370,100" class="map-highway"/>
@@ -190,7 +187,7 @@
             </div>
         </section>
 
-        <section class="payment-section" id="bookingsLivePage"><div class="glass"><h2>Live Bookings</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Customer App se aane wali bookings yahan realtime dikhengi.</p><div id="liveBookingsList" class="table-wrap">Loading…</div></div></section>
+        <section class="payment-section" id="bookingsLivePage"><div class="glass"><h2>Recent Bookings</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Customer App se aane wali latest bookings yahan realtime dikhengi.</p><div class="table-wrap"><table><thead><tr><th>Booking ID</th><th>Customer</th><th>Route</th><th>Status</th></tr></thead><tbody id="recentBookingRows"><tr><td colspan="4" class="empty-row">Firebase se bookings load ho rahi hain…</td></tr></tbody></table></div></div><div class="glass" style="margin-top:16px"><h2>All Live Bookings</h2><div id="liveBookingsList" class="table-wrap">Loading…</div></div></section>
         <section class="payment-section" id="driversLivePage"><div class="glass"><h2>Driver Directory</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Driver App से जुड़े सभी Drivers की live स्थिति और जानकारी।</p><div id="driverStatusFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="pay-btn secondary" data-driver-filter="all">All Drivers (0)</button><button type="button" class="pay-btn success" data-driver-filter="online">Online (0)</button><button type="button" class="pay-btn secondary" data-driver-filter="offline">Offline (0)</button></div><div id="liveDriversList">Loading…</div></div><div class="glass" style="margin-top:16px"><h2>Live Driver Activity</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Online/Offline, Booking Accept, Trip Status और Profile/Vehicle बदलाव की ताज़ा गतिविधियाँ।</p><div id="driverActivityList">Activity लोड हो रही है…</div></div></section>
 
         <!-- Payment & COD management added without replacing dashboard -->
