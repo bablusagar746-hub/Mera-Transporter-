@@ -236,31 +236,34 @@ async function logDriverActivity(type,details={}){try{const u=auth.currentUser;i
 function updateOnlineUI(){const on=driver.online===true;$("onlineToggle").textContent=on?"ONLINE":"OFFLINE";$("onlineToggle").classList.toggle("is-online",on);$("onlineStatusText").textContent=on?"आप Online हैं। नई Bookings यहीं दिखाई देंगी और notification बजेगा।":"आप Offline हैं। नई Bookings नहीं दिखाई देंगी।";}
 async function playBookingAlert(){
  try{
-  if(navigator.vibrate)navigator.vibrate([250,120,250,120,250,120,500]);
+  if(navigator.vibrate)navigator.vibrate([300,150,300,150,300,150,300,150,300,150,700]);
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!beepContext)beepContext=new C();
   if(beepContext.state==="suspended")await beepContext.resume();
   if(beepContext.state!=="running")return;
   const now=beepContext.currentTime;
-  // Longer, melodic two-phrase welcome chime for incoming bookings.
-  const notes=[659.25,783.99,987.77,783.99,659.25,783.99,987.77,1174.66,987.77,783.99,659.25,523.25];
-  const starts=[0,.32,.64,.96,1.32,1.64,1.96,2.28,2.68,3.00,3.32,3.64];
+  // A full 10+ second melodic booking ringtone in three musical phrases.
+  const notes=[659.25,783.99,987.77,783.99,659.25,587.33,659.25,783.99,
+   880,987.77,1174.66,987.77,880,783.99,659.25,783.99,
+   987.77,1174.66,1318.51,1174.66,987.77,880,783.99,659.25,
+   587.33,659.25,783.99,987.77,880,783.99,659.25,523.25];
   notes.forEach((hz,i)=>{
+   const start=i*.35;
    const osc=beepContext.createOscillator(),gain=beepContext.createGain();
-   osc.type="sine";osc.frequency.setValueAtTime(hz,now+starts[i]);
+   osc.type="sine";osc.frequency.setValueAtTime(hz,now+start);
    osc.connect(gain);gain.connect(beepContext.destination);
-   gain.gain.setValueAtTime(.0001,now+starts[i]);
-   gain.gain.exponentialRampToValueAtTime(.22,now+starts[i]+.045);
-   gain.gain.setValueAtTime(.22,now+starts[i]+.23);
-   gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.30);
-   osc.start(now+starts[i]);osc.stop(now+starts[i]+.31);
+   gain.gain.setValueAtTime(.0001,now+start);
+   gain.gain.exponentialRampToValueAtTime(.22,now+start+.045);
+   gain.gain.setValueAtTime(.22,now+start+.27);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+start+.33);
+   osc.start(now+start);osc.stop(now+start+.34);
   });
  }catch(e){console.warn("Booking alert could not play:",e);}
 }
 $("testAlert").onclick=async()=>{
  const supported=typeof navigator.vibrate==="function";
  let vibrated=false;
- if(supported){try{vibrated=navigator.vibrate([250,120,250,120,250,120,500])!==false;}catch(e){console.warn("Vibration test failed",e);}}
+ if(supported){try{vibrated=navigator.vibrate([300,150,300,150,300,150,300,150,300,150,700])!==false;}catch(e){console.warn("Vibration test failed",e);}}
  if(!beepContext){const C=window.AudioContext||window.webkitAudioContext;if(C)beepContext=new C();}
  if(beepContext&&beepContext.state==="suspended"){try{await beepContext.resume();}catch(e){}}
  await playBookingAlert();
