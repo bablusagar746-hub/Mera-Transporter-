@@ -268,16 +268,16 @@ async function acceptBooking(id){try{
  }catch(e){alert("Booking accept नहीं हुई: "+e.message);}}
 async function changeStatus(id,status){try{const update={status,updatedAt:serverTimestamp()};if(status==="Pickup Reached")update.pickupReachedAt=serverTimestamp();if(status==="Picked Up")update.pickedUpAt=serverTimestamp();await setDoc(doc(db,"bookings",id),update,{merge:true});await logDriverActivity("trip_status_changed",{bookingId:id,status});await loadData();}catch(e){alert("Status update नहीं हुआ: "+e.message);}}
 async function completeTrip(b){try{
- const mode=String(b.paymentMode||b.paymentType||"").toLowerCase();
+ const mode=String(b.paymentMode||b.paymentType||"").toLowerCase();let cashCollected=Number(b.collectedAmount)||0;
  if(mode.includes("cod")||mode.includes("cash")){
    const entered=prompt("ग्राहक से कितनी COD नकद रकम ली? (₹)",String(b.fare||""));
    if(entered===null)return;
    const cash=Number(entered);
-   if(!Number.isFinite(cash)||cash<0)throw Error("COD रकम सही दर्ज करें");
+   if(!Number.isFinite(cash)||cash<0)throw Error("COD रकम सही दर्ज करें");cashCollected=cash;
    const total=Number(b.customerAmount??b.fare)||0;const collected=Math.min(cash,total);const remaining=Math.max(0,total-collected);await setDoc(doc(db,"codCollections",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,driverName:driver.name||"Driver",customerUid:b.customerUid||"",customerName:b.customerName||"Customer",customerPhone:b.customerPhone||"",customerAmount:total,amount:cash,collectedAmount:collected,remainingAmount:remaining,settlementStatus:"with_driver",collectionStatus:remaining>0?"partial":"collected",collectedAt:serverTimestamp(),paymentMethod:"Cash",paymentMode:b.paymentMode||"COD Cash"});
  }
  const amount=Number(b.driverPayAmount||0);
- const total=Number(b.customerAmount??b.fare)||0;const paid=(mode.includes("cod")||mode.includes("cash"))?Math.min(Number(b.customerAmount??b.fare)||0,Number(cash)||0):Number(b.collectedAmount)||0;const remaining=Math.max(0,total-paid);const paymentStatus=remaining<=0?"collected":paid>0?"partial":"pending";await setDoc(doc(db,"bookings",b.id),{status:"Completed",completedAt:serverTimestamp(),collectedAmount:paid,remainingAmount:remaining,paymentStatus,collectionStatus:paymentStatus,collectedAt:paid>0?serverTimestamp():null,collectedBy:auth.currentUser.uid,collectionMethod:mode.includes("upi")?"UPI":"Cash"}, {merge:true});await logDriverActivity("trip_completed",{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverPayAmount:amount});
+ const total=Number(b.customerAmount??b.fare)||0;const paid=(mode.includes("cod")||mode.includes("cash"))?Math.min(Number(b.customerAmount??b.fare)||0,cashCollected):cashCollected;const remaining=Math.max(0,total-paid);const paymentStatus=remaining<=0?"collected":paid>0?"partial":"pending";await setDoc(doc(db,"bookings",b.id),{status:"Completed",completedAt:serverTimestamp(),collectedAmount:paid,remainingAmount:remaining,paymentStatus,collectionStatus:paymentStatus,collectedAt:paid>0?serverTimestamp():null,collectedBy:auth.currentUser.uid,collectionMethod:mode.includes("upi")?"UPI":"Cash"}, {merge:true});await logDriverActivity("trip_completed",{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverPayAmount:amount});
  if(amount>0){await setDoc(doc(db,"driverPayments",b.id),{bookingId:b.id,bookingNo:b.bookingNo||b.id,driverUid:auth.currentUser.uid,amount,status:"pending",createdAt:serverTimestamp()},{merge:true});}
  alert(amount>0?"Trip complete। Driver payment pending में दर्ज है।":"Trip complete। Driver की Per Trip rate Admin से तय/सेव होने पर payment record बनेगा।");
  await loadData();
