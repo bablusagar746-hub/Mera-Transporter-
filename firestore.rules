@@ -161,6 +161,12 @@ service cloud.firestore {
             ) ||
             (
               resource.data.status in ['Picked Up', 'In Progress', 'Started', 'In Transit'] &&
+              request.resource.data.status == 'Reached Receiver' &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'receiverReachedAt', 'updatedAt'])
+            ) ||
+            (
+              resource.data.status == 'Reached Receiver' &&
               request.resource.data.status == 'Completed' &&
               request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly([
@@ -221,7 +227,7 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/bookings/$(resource.data.activeBookingId)) &&
           get(/databases/$(database)/documents/bookings/$(resource.data.activeBookingId)).data.customerUid == request.auth.uid &&
           get(/databases/$(database)/documents/bookings/$(resource.data.activeBookingId)).data.driverUid == uid &&
-          get(/databases/$(database)/documents/bookings/$(resource.data.activeBookingId)).data.status in ['Assigned', 'Accepted', 'Pickup Reached', 'Picked Up', 'In Progress', 'Started', 'In Transit']);
+          get(/databases/$(database)/documents/bookings/$(resource.data.activeBookingId)).data.status in ['Assigned', 'Accepted', 'Pickup Reached', 'Picked Up', 'In Progress', 'Started', 'In Transit', 'Reached Receiver']);
 
       allow create, update: if isDriver() &&
         request.auth.uid == uid &&
