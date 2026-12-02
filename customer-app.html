@@ -336,8 +336,10 @@ async function updateTrackingLocation(b,loc){
  const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+heading+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
  if(b.status==='Completed'&&Number.isFinite(target.lat)&&Number.isFinite(target.lon)){
   const destination=[target.lat,target.lon];
-  if(!driverMarker)driverMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1200}).addTo(trackingMap).bindPopup('✓ Driver Receiver के स्थान पर पहुँचा');
-  else driverMarker.setLatLng(destination).setIcon(vehicleIcon);
+  // Replace the blue destination pin itself with the truck icon so the customer sees one clear final location.
+  if(pickupMarker){pickupMarker.setLatLng(destination).setIcon(vehicleIcon).setPopupContent('✓ Truck Receiver के स्थान पर पहुँच गया');}
+  else pickupMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1400}).addTo(trackingMap).bindPopup('✓ Truck Receiver के स्थान पर पहुँच गया');
+  if(driverMarker){trackingMap.removeLayer(driverMarker);driverMarker=null;}
   if(driverRouteLine){trackingMap.removeLayer(driverRouteLine);driverRouteLine=null;}
   trackingMap.setView(destination,15);
   $('trackEta').textContent='✓ Delivery पूरी हो गई है।';
