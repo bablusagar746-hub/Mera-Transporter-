@@ -51,7 +51,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <div class="side-menu-head"><b>Driver Menu</b><button id="menuClose" class="secondary fixed" aria-label="मेन्यू बंद करें">✕</button></div>
 <div class="menu-status" id="approval">Verification Pending</div>
 <button class="menu-item active" data-page="home">⌂ <span>Home</span></button>
-<button class="menu-item" data-page="jobs">▣ <span>Bookings</span></button>
+<button class="menu-item" data-page="jobs">▣ <span>My Bookings</span></button>
 <button class="menu-item" data-page="trip">➤ <span>Trip</span></button>
 <button class="menu-item" data-page="wallet">₹ <span>Payment</span></button>
 <button class="menu-item" data-page="profile">● <span>Driver Profile</span></button>
@@ -77,10 +77,11 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <section id="page-home">
 <div class="card online-card"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Driver Status</h2><p class="note" id="onlineStatusText" style="margin:6px 0 0">आप अभी Offline हैं। Booking नहीं आएँगी।</p></div><button id="onlineToggle" class="secondary fixed" type="button">OFFLINE</button></div></div>
 <div class="grid">
-<div class="stat"><span>आज की Driver कमाई</span><b id="todayEarning">₹0</b></div>
+<div class="stat"><span>आज पूरी हुई Trips</span><b id="completedTrips">0</b></div>
+<div class="stat"><span>आज Cancel हुई Trips</span><b id="cancelledTrips">0</b></div>
+<div class="stat"><span>आज की कमाई</span><b id="todayEarning">₹0</b></div>
 <div class="stat"><span>Pending Payment</span><b id="pendingEarning">₹0</b></div>
 <div class="stat"><span>COD जमा बाकी</span><b id="codPending">₹0</b></div>
-<div class="stat"><span>पूरी Trips</span><b id="completedTrips">0</b></div>
 </div>
 <div class="card"><h2>आज का काम</h2><div class="row"><div><div class="small">Available Bookings</div><b id="availableCount">0</b></div><div><div class="small">मेरी Active Trips</div><b id="activeCount">0</b></div></div><button class="full" onclick="showPage('jobs')">Bookings देखें</button></div>
 <div class="card"><h2>Quick Guide</h2><p class="note">Booking accept करें → Pickup पर पहुँचें → Trip Start करें → सामान पहुँचाएँ → COD हो तो नकद रकम दर्ज करें → Trip Complete करें।</p></div>
@@ -250,19 +251,21 @@ function renderBookings(){
  if(!items.length){box.innerHTML=filter==="available"?'<div class="empty">अभी कोई नई Booking नहीं है। Online रहें, नई Booking आने पर notification बजेगा।</div>':'<div class="empty">अभी आपकी कोई Booking नहीं है।</div>';return;}
  items.forEach(b=>{
   const own=b.driverUid===u?.uid;
+  const terminal=["Completed","Cancelled","Canceled","Rejected"].includes(String(b.status||""));
   const el=document.createElement("div");el.className="booking";
   const h=document.createElement("div");h.className="booking-head";
   const t=document.createElement("strong");t.textContent=safe(b.bookingNo,b.id);h.append(t);
   const st=document.createElement("span");st.className="pill";st.textContent=safe(b.status);h.append(st);el.append(h);
   const p=document.createElement("p");p.textContent=safe(b.customerName,"Customer")+" · "+safe(b.vehicle||b.vehicleType)+" · "+safe(b.distance,"?")+" km · Fare "+money(b.fare);el.append(p);
-  const loc=document.createElement("p");loc.className="muted";loc.textContent="Pickup: "+safe(b.pickupAddress||b.pickup)+" → Drop: "+safe(b.drop);el.append(loc);
+  if(!terminal){const loc=document.createElement("p");loc.className="muted";loc.textContent="Pickup: "+safe(b.pickupAddress||b.pickup)+" → Drop: "+safe(b.drop);el.append(loc);}
   const pay=document.createElement("p");pay.className="small";pay.textContent="Payment: "+safe(b.paymentMode||b.paymentType,"Not specified");el.append(pay);
   const actions=document.createElement("div");actions.className="actions";
   if(!own&&b.status==="Available")actions.append(btn("Accept Booking",()=>acceptBooking(b.id),"green"));
-  if(own){
+  if(own&&!terminal){
    if(["Assigned","Accepted"].includes(b.status))actions.append(btn("Pickup Reached",()=>changeStatus(b.id,"Pickup Reached"),"green"));
    if(b.status==="Pickup Reached")actions.append(btn("Pickup Start",()=>changeStatus(b.id,"Picked Up"),"green"));
-   if(["Picked Up","In Progress","Started","In Transit"].includes(b.status))actions.append(btn("End Trip",()=>markReceiverReached(b),"green"));if(b.status==="Reached Receiver")actions.append(btn("रकम Collect करके Complete करें",()=>completeTrip(b),"green"));
+   if(["Picked Up","In Progress","Started","In Transit"].includes(b.status))actions.append(btn("End Trip",()=>markReceiverReached(b),"green"));
+   if(b.status==="Reached Receiver")actions.append(btn("रकम Collect करके Complete करें",()=>completeTrip(b),"green"));
    actions.append(btn("Map",()=>window.open(bookingMapUrl(b),"_blank"),"secondary"));
    if(b.customerPhone)actions.append(btn("Customer Call",()=>window.location.href="tel:"+normalizePhone(b.customerPhone),"secondary"));
    if(b.receiverPhone)actions.append(btn("Receiver Call",()=>window.location.href="tel:"+normalizePhone(b.receiverPhone),"secondary"));
@@ -322,7 +325,18 @@ function renderActiveTrip(){
   else {const action=btn("End Trip — Receiver पर पहुँच गया",()=>markReceiverReached(b),"green");action.classList.add("full");box.append(action);}
  }
 }
-function renderPayments(docs){const history=$("paymentHistory");if(!history){console.error("Missing paymentHistory element");return;}let total=0,pending=0,paid=0;history.innerHTML="";docs.forEach(s=>{const d=s.data();total+=Number(d.amount||0);if(d.status==="paid")paid++;else pending+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.status||"pending");history.append(p);});$("todayEarning").textContent=money(total);$("totalEarning").textContent=money(total);$("pendingEarning").textContent=money(pending);$("walletPending").textContent=money(pending);$("completedTrips").textContent=paid;if(!docs.length)history.textContent="अभी कोई Driver Payment record नहीं है।";}
+function renderPayments(docs){
+ const history=$("paymentHistory");if(!history){console.error("Missing paymentHistory element");return;}
+ let total=0,pending=0,todayTotal=0;history.innerHTML="";
+ const today=new Date();const isToday=value=>{if(!value)return false;const d=value.toDate?value.toDate():value instanceof Date?value:new Date(value);return !Number.isNaN(d.getTime())&&d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate();};
+ docs.forEach(s=>{const d=s.data(),amount=Number(d.amount||0);total+=amount;if(d.status!=="paid")pending+=amount;if(isToday(d.createdAt))todayTotal+=amount;const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(amount)+" · "+(d.status||"pending");history.append(p);});
+ const own=allBookings.filter(b=>b.driverUid===auth.currentUser?.uid);
+ const completedToday=own.filter(b=>b.status==="Completed"&&isToday(b.completedAt)).length;
+ const cancelledToday=own.filter(b=>["Cancelled","Canceled","Rejected"].includes(String(b.status||""))&&isToday(b.cancelledAt||b.updatedAt)).length;
+ $("todayEarning").textContent=money(todayTotal);$("totalEarning").textContent=money(total);$("pendingEarning").textContent=money(pending);$("walletPending").textContent=money(pending);
+ $("completedTrips").textContent=completedToday;$("cancelledTrips").textContent=cancelledToday;
+ if(!docs.length)history.textContent="अभी कोई Driver Payment record नहीं है。";
+}
 function renderCod(docs){const history=$("codHistory");if(!history){console.error("Missing codHistory element");return;}let due=0;history.innerHTML="";docs.forEach(s=>{const d=s.data();if(d.settlementStatus!=="settled")due+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.settlementStatus||"जमा बाकी");history.append(p);});$("codPending").textContent=money(due);if(!docs.length)history.textContent="अभी कोई COD Collection record नहीं है।";}
 </script>
 </body></html>
