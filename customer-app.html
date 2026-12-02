@@ -283,7 +283,7 @@ async function showApp(user){
  $('profileName').value=customerProfileName;if($('welcome'))$('welcome').textContent='Customer Account';
  startMyBookings(user);calculateFare();
  const savedView=localStorage.getItem('mtCustomerView');
- const resumeView=['booking','history','profile','tracking'].includes(savedView)?savedView:(trackingBookingId?'tracking':'booking');
+ const resumeView=trackingBookingId?'tracking':(savedView==='history'?'history':'booking');
  showCustomerView(resumeView);
 }
 $('saveProfile').addEventListener('click',async()=>{
@@ -313,7 +313,7 @@ function startMyBookings(user){
     trackingBookingId='';localStorage.removeItem('mtTrackingBookingId');
     showCustomerView('booking');
     if(trackingLocUnsub){trackingLocUnsub();trackingLocUnsub=null;}
-   }else if(tracked){renderTracking(tracked);}
+   }else if(tracked){showCustomerView('tracking');renderTracking(tracked);}
   }
  },e=>{$('myBookings').textContent='Bookings load nahi hui: '+e.message;});
 }
