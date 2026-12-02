@@ -101,6 +101,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <section id="page-wallet" class="hidden">
 <div class="grid"><div class="stat"><span>कुल कमाई</span><b id="totalEarning">₹0</b></div><div class="stat"><span>Pending</span><b id="walletPending">₹0</b></div></div>
 
+<div class="card"><h2>Payment History</h2><p class="note">Driver को मिलने वाली payment entries यहाँ दिखेंगी।</p><div id="paymentHistory" class="note">Payment history लोड हो रही है…</div></div>
 <div class="card"><h2>COD Collection</h2><p class="note">COD की रकम Driver ग्राहक से collect करेगा। जमा होने तक वह Pending दिखाई देगी।</p><div id="codHistory" class="note">लोड हो रहा है…</div></div>
 </section>
 
@@ -212,7 +213,7 @@ $("saveProfile").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Erro
 $("saveVehicle").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Error("पहले Login करें");if(!$("vehicleNo").value.trim())throw Error("वाहन नंबर भरें");if(!$("rcNo").value.trim())throw Error("RC नंबर भरें");if(!selectedDocuments.rcFront&&!driver.documents?.rcFront)throw Error("RC की Front फोटो upload करें");const documents={...(driver.documents||{})};const file=selectedDocuments.rcFront;if(file){message("vehicleMsg","RC फोटो upload हो रही है…");const fileRef=storageRef(storage,`drivers/${u.uid}/documents/rcFront_${Date.now()}.jpg`);await uploadBytes(fileRef,file,{contentType:file.type});documents.rcFront=await getDownloadURL(fileRef);delete selectedDocuments.rcFront;$("rcFrontStatus").textContent="Upload पूरा हुआ ✓";}const data={vehicleType:$("vehicleType").value,vehicleNo:$("vehicleNo").value.trim(),rcNo:$("rcNo").value.trim(),documents,updatedAt:serverTimestamp()};await setDoc(doc(db,"drivers",u.uid),data,{merge:true});driver={...driver,...data};await logDriverActivity("vehicle_updated",{vehicleNo:data.vehicleNo,vehicleType:data.vehicleType});message("vehicleMsg","Vehicle Details सेव हो गईं।","success");}catch(e){message("vehicleMsg","सेव नहीं हुआ: "+e.message,"error");}};
 $("refreshJobs").onclick=loadData;
 $("bottomNav").querySelectorAll("button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-$("logout")?.addEventListener("click",()=>signOut(auth));
+$("menuLogout")?.addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{if(!user){stopDriverLocationWatch();stopAvailableListener();closeMenu();$("menuToggle").classList.add("hidden");$("login").classList.remove("hidden");$("app").classList.add("hidden");$("bottomNav").classList.add("hidden");return;}
 $("menuToggle").classList.remove("hidden");$("login").classList.add("hidden");$("app").classList.remove("hidden");$("bottomNav").classList.remove("hidden");
 try{const s=await getDoc(doc(db,"drivers",user.uid));driver=s.exists()?s.data():{uid:user.uid,status:"pending",online:false};driver.phone= user.phoneNumber||driver.phone||localStorage.getItem(PHONE_KEY)||$("phone").value.trim();if(driver.phone)localStorage.setItem(PHONE_KEY,driver.phone);$("driverPhone").value=getVerifiedPhone(user);fillProfile();await loadData();if(driver.online===true){startAvailableListener();startDriverLocationWatch();}}catch(e){message("profileMsg","Profile load error: "+e.message,"error");}
