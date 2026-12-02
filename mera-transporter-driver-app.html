@@ -82,21 +82,25 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <label>मोबाइल नंबर (OTP से Verified)</label><input id="driverPhone" type="tel" readonly placeholder="OTP verified number">
 <label>वाहन प्रकार</label><select id="vehicleType"><option>EV Loader</option><option>L5 EV Loader</option><option>Other</option></select>
 <label>वाहन नंबर</label><input id="vehicleNo" placeholder="HR 29 AB 1234">
-<label>Driving Licence नंबर</label><input id="licenseNo" placeholder="DL नंबर">
-<label>RC नंबर</label><input id="rcNo" placeholder="RC नंबर">
 <label>UPI ID</label><input id="upiId" placeholder="name@upi">
 <div class="card" style="padding:12px;margin:14px 0;background:#0b1a2b">
-<h3>जरूरी Documents की फोटो</h3>
-<p class="note">हर डॉक्यूमेंट का साफ फोटो Camera से लें या Gallery से चुनें। सभी फोटो Profile Save पर सुरक्षित रूप से upload होंगी।</p>
+<h3>1. Driver Selfie (पहले करें)</h3>
+<p class="note">अपनी सामने से selfie लें। यह आपकी Driver Profile Photo होगी।</p>
+<div class="row"><button type="button" id="cameraPhoto" class="secondary">🤳 Selfie लें</button><button type="button" id="galleryPhoto" class="secondary">🖼️ Gallery</button></div>
+<input id="cameraInput" type="file" accept="image/*" capture="user" hidden>
+<input id="galleryInput" type="file" accept="image/*" hidden>
+<img id="photoPreview" alt="Driver selfie preview" class="hidden" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:2px solid var(--line);margin:10px 0">
+<p class="small" id="photoMsg">पहले अपनी selfie चुनें।</p>
+<input id="photoUrl" type="hidden">
+</div>
+<div class="card" style="padding:12px;margin:14px 0;background:#0b1a2b">
+<h3>2. Documents की जानकारी और फोटो</h3>
+<p class="note">पहले हर डॉक्यूमेंट का नंबर भरें, उसके बाद उसी डॉक्यूमेंट की फोटो Camera या Gallery से अपलोड करें।</p>
+<label>Aadhaar Number</label><input id="aadhaarNo" inputmode="numeric" maxlength="12" placeholder="12 अंकों का Aadhaar नंबर">
+<label>Driving Licence नंबर</label><input id="licenseNo" placeholder="DL नंबर">
+<label>RC नंबर</label><input id="rcNo" placeholder="RC नंबर">
 <div id="documentUploadList"></div>
 </div>
-<label>Driver की Profile Photo</label>
-<div class="row"><button type="button" id="cameraPhoto" class="secondary">📷 Camera से फोटो लें</button><button type="button" id="galleryPhoto" class="secondary">🖼️ Gallery से चुनें</button></div>
-<input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-<input id="galleryInput" type="file" accept="image/*" hidden>
-<img id="photoPreview" alt="Driver profile preview" class="hidden" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:2px solid var(--line);margin:10px 0">
-<p class="small" id="photoMsg">Camera या Gallery से फोटो चुनें।</p>
-<input id="photoUrl" type="hidden">
 <button id="saveProfile" class="full green">Profile Save करें</button><p id="profileMsg" class="note"></p>
 </div>
 <div class="card"><h2>Account Status</h2><p class="note" id="accountStatus">Verification pending</p><p class="note">Documents और Profile Admin द्वारा verify होने के बाद ही Driver को approved किया जाएगा।</p></div>
@@ -138,21 +142,21 @@ function previewSelectedPhoto(file){if(!file)return;if(!file.type.startsWith("im
 $("cameraInput").onchange=e=>previewSelectedPhoto(e.target.files[0]);
 $("galleryInput").onchange=e=>previewSelectedPhoto(e.target.files[0]);
 const documentTypes=[
-  {key:"aadhaarFront",label:"Aadhaar Card – Front"},
-  {key:"aadhaarBack",label:"Aadhaar Card – Back"},
-  {key:"licenseFront",label:"Driving Licence – Front"},
-  {key:"licenseBack",label:"Driving Licence – Back"},
-  {key:"rcFront",label:"RC – Front"}
+  {key:"aadhaarFront",label:"Aadhaar Card – Front",numberId:"aadhaarNo",numberLabel:"Aadhaar Number"},
+  {key:"aadhaarBack",label:"Aadhaar Card – Back",numberId:"aadhaarNo",numberLabel:"Aadhaar Number"},
+  {key:"licenseFront",label:"Driving Licence – Front",numberId:"licenseNo",numberLabel:"Driving Licence नंबर"},
+  {key:"licenseBack",label:"Driving Licence – Back",numberId:"licenseNo",numberLabel:"Driving Licence नंबर"},
+  {key:"rcFront",label:"RC – Front",numberId:"rcNo",numberLabel:"RC नंबर"}
 ];
 const selectedDocuments={};
 function buildDocumentInputs(){
-  $("documentUploadList").innerHTML=documentTypes.map(d=>`<div class="booking" style="margin:10px 0"><b>${d.label}</b><div class="actions"><button type="button" class="secondary" data-doc-camera="${d.key}">📷 Camera</button><button type="button" class="secondary" data-doc-gallery="${d.key}">🖼️ Gallery</button></div><input id="${d.key}Camera" type="file" accept="image/*" capture="environment" hidden><input id="${d.key}Gallery" type="file" accept="image/*" hidden><img id="${d.key}Preview" class="hidden" alt="${d.label} preview" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px;margin-top:9px;background:#06111e"><p id="${d.key}Status" class="small">अभी फोटो नहीं चुनी गई</p></div>`).join("");
+  $("documentUploadList").innerHTML=documentTypes.map(d=>`<div class="booking" style="margin:10px 0"><b>${d.label}</b><p class="small">पहले ${d.numberLabel} भरें।</p><div class="actions"><button type="button" class="secondary" data-doc-camera="${d.key}">📷 Camera</button><button type="button" class="secondary" data-doc-gallery="${d.key}">🖼️ Gallery</button></div><input id="${d.key}Camera" type="file" accept="image/*" capture="environment" hidden><input id="${d.key}Gallery" type="file" accept="image/*" hidden><img id="${d.key}Preview" class="hidden" alt="${d.label} preview" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px;margin-top:9px;background:#06111e"><p id="${d.key}Status" class="small">अभी फोटो नहीं चुनी गई</p></div>`).join("");
   documentTypes.forEach(d=>{
     $(`${d.key}Camera`).onchange=e=>chooseDocument(d.key,e.target.files[0]);
     $(`${d.key}Gallery`).onchange=e=>chooseDocument(d.key,e.target.files[0]);
   });
-  document.querySelectorAll("[data-doc-camera]").forEach(b=>b.onclick=()=>$(`${b.dataset.docCamera}Camera`).click());
-  document.querySelectorAll("[data-doc-gallery]").forEach(b=>b.onclick=()=>$(`${b.dataset.docGallery}Gallery`).click());
+  document.querySelectorAll("[data-doc-camera]").forEach(b=>b.onclick=()=>{if(!$(documentTypes.find(d=>d.key===b.dataset.docCamera).numberId).value.trim()){message(b.dataset.docCamera+"Status","पहले डॉक्यूमेंट नंबर भरें।","error");return;}$(`${b.dataset.docCamera}Camera`).click();});
+  document.querySelectorAll("[data-doc-gallery]").forEach(b=>b.onclick=()=>{if(!$(documentTypes.find(d=>d.key===b.dataset.docGallery).numberId).value.trim()){message(b.dataset.docGallery+"Status","पहले डॉक्यूमेंट नंबर भरें।","error");return;}$(`${b.dataset.docGallery}Gallery`).click();});
 }
 function chooseDocument(key,file){
   if(!file)return;
@@ -164,7 +168,7 @@ function chooseDocument(key,file){
   message(key+"Status","फोटो चुनी गई है — Profile Save पर upload होगी।","success");
 }
 buildDocumentInputs();
-$("saveProfile").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Error("पहले Driver Login करें");if(!$("driverName").value.trim())throw Error("पूरा नाम भरें");let photoUrl=$("photoUrl").value.trim()||driver.photoUrl||"";if(selectedPhoto){message("profileMsg","Profile photo upload हो रही है…");const path=`drivers/${u.uid}/profile_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,selectedPhoto,{contentType:selectedPhoto.type});photoUrl=await getDownloadURL(fileRef);$("photoUrl").value=photoUrl;selectedPhoto=null;}const documents={...(driver.documents||{})};for(const d of documentTypes){const file=selectedDocuments[d.key];if(file){message("profileMsg",`${d.label} upload हो रहा है…`);const path=`drivers/${u.uid}/documents/${d.key}_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,file,{contentType:file.type});documents[d.key]=await getDownloadURL(fileRef);delete selectedDocuments[d.key];$(d.key+"Status").textContent="Upload पूरा हुआ ✓";} }const phone=getVerifiedPhone(u);if(!phone)throw Error("Verified मोबाइल नंबर नहीं मिला। कृपया Logout करके OTP से दोबारा Login करें।");$("driverPhone").value=phone;const data={uid:u.uid,phone,name:$("driverName").value.trim(),vehicleType:$("vehicleType").value,vehicleNo:$("vehicleNo").value.trim(),licenseNo:$("licenseNo").value.trim(),rcNo:$("rcNo").value.trim(),upiId:$("upiId").value.trim(),photoUrl,documents,status:driver.status||"pending",updatedAt:serverTimestamp()};await setDoc(doc(db,"drivers",u.uid),data,{merge:true});driver={...driver,...data};$("hello").textContent="नमस्ते, "+data.name;message("profileMsg","Profile सेव हो गई। Admin verification बाकी है।","success");}catch(e){message("profileMsg","सेव नहीं हुआ: "+e.message+(String(e.code||"").includes("storage/unauthorized")?" — Firebase Storage Rules सेट करनी होंगी।":""),"error");}};
+$("saveProfile").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Error("पहले Driver Login करें");if(!$("driverName").value.trim())throw Error("पूरा नाम भरें");let photoUrl=$("photoUrl").value.trim()||driver.photoUrl||"";if(selectedPhoto){message("profileMsg","Profile photo upload हो रही है…");const path=`drivers/${u.uid}/profile_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,selectedPhoto,{contentType:selectedPhoto.type});photoUrl=await getDownloadURL(fileRef);$("photoUrl").value=photoUrl;selectedPhoto=null;}const documents={...(driver.documents||{})};for(const d of documentTypes){const file=selectedDocuments[d.key];if(file){message("profileMsg",`${d.label} upload हो रहा है…`);const path=`drivers/${u.uid}/documents/${d.key}_${Date.now()}.jpg`;const fileRef=storageRef(storage,path);await uploadBytes(fileRef,file,{contentType:file.type});documents[d.key]=await getDownloadURL(fileRef);delete selectedDocuments[d.key];$(d.key+"Status").textContent="Upload पूरा हुआ ✓";} }const phone=getVerifiedPhone(u);if(!phone)throw Error("Verified मोबाइल नंबर नहीं मिला। कृपया Logout करके OTP से दोबारा Login करें।");$("driverPhone").value=phone;const aadhaarNo=$("aadhaarNo").value.replace(/\D/g,"");if(aadhaarNo.length!==12)throw Error("Aadhaar के 12 अंक सही भरें");if(!$("licenseNo").value.trim())throw Error("Driving Licence नंबर भरें");if(!$("rcNo").value.trim())throw Error("RC नंबर भरें");if(!photoUrl)throw Error("पहले अपनी Driver Selfie लें");const data={uid:u.uid,phone,name:$("driverName").value.trim(),vehicleType:$("vehicleType").value,vehicleNo:$("vehicleNo").value.trim(),aadhaarNo,licenseNo:$("licenseNo").value.trim(),rcNo:$("rcNo").value.trim(),upiId:$("upiId").value.trim(),photoUrl,documents,status:driver.status||"pending",updatedAt:serverTimestamp()};await setDoc(doc(db,"drivers",u.uid),data,{merge:true});driver={...driver,...data};$("hello").textContent="नमस्ते, "+data.name;message("profileMsg","Profile सेव हो गई। Admin verification बाकी है।","success");}catch(e){message("profileMsg","सेव नहीं हुआ: "+e.message+(String(e.code||"").includes("storage/unauthorized")?" — Firebase Storage Rules सेट करनी होंगी।":""),"error");}};
 $("refreshJobs").onclick=loadData;
 $("bottomNav").querySelectorAll("button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 $("logout")?.addEventListener("click",()=>signOut(auth));
@@ -172,7 +176,7 @@ onAuthStateChanged(auth,async user=>{if(!user){$("login").classList.remove("hidd
 $("login").classList.add("hidden");$("app").classList.remove("hidden");$("bottomNav").classList.remove("hidden");
 try{const s=await getDoc(doc(db,"drivers",user.uid));driver=s.exists()?s.data():{uid:user.uid,status:"pending"};driver.phone= user.phoneNumber||driver.phone||localStorage.getItem(PHONE_KEY)||$("phone").value.trim();if(driver.phone)localStorage.setItem(PHONE_KEY,driver.phone);$("driverPhone").value=getVerifiedPhone(user);fillProfile();await loadData();}catch(e){message("profileMsg","Profile load error: "+e.message,"error");}
 });
-function fillProfile(){ $("driverPhone").value=getVerifiedPhone();$("driverName").value=driver.name||"";$("vehicleType").value=driver.vehicleType||"EV Loader";$("vehicleNo").value=driver.vehicleNo||"";$("licenseNo").value=driver.licenseNo||"";$("rcNo").value=driver.rcNo||"";$("upiId").value=driver.upiId||"";$("photoUrl").value=driver.photoUrl||"";if(driver.photoUrl){$("photoPreview").src=driver.photoUrl;$("photoPreview").classList.remove("hidden");}documentTypes.forEach(d=>{const url=driver.documents?.[d.key];if(url){$(d.key+"Preview").src=url;$(d.key+"Preview").classList.remove("hidden");$(d.key+"Status").textContent="पहले से upload है ✓";}});$("hello").textContent=driver.name?"नमस्ते, "+driver.name:"Driver Partner";const isApproved=String(driver.status||"pending").toLowerCase()==="approved";$("approval").textContent=isApproved?"Verified":"Verification Pending";$("approval").className="pill "+(isApproved?"green":"yellow");$("approval").classList.toggle("hidden",isApproved);$("approvalNotice").textContent="Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।";$("approvalNotice").classList.toggle("hidden",isApproved);$("accountStatus").textContent="Current status: "+(isApproved?"Approved":(driver.status||"pending"));}
+function fillProfile(){ $("driverPhone").value=getVerifiedPhone();$("driverName").value=driver.name||"";$("vehicleType").value=driver.vehicleType||"EV Loader";$("vehicleNo").value=driver.vehicleNo||"";$("aadhaarNo").value=driver.aadhaarNo||"";$("licenseNo").value=driver.licenseNo||"";$("rcNo").value=driver.rcNo||"";$("upiId").value=driver.upiId||"";$("photoUrl").value=driver.photoUrl||"";if(driver.photoUrl){$("photoPreview").src=driver.photoUrl;$("photoPreview").classList.remove("hidden");}documentTypes.forEach(d=>{const url=driver.documents?.[d.key];if(url){$(d.key+"Preview").src=url;$(d.key+"Preview").classList.remove("hidden");$(d.key+"Status").textContent="पहले से upload है ✓";}});$("hello").textContent=driver.name?"नमस्ते, "+driver.name:"Driver Partner";const isApproved=String(driver.status||"pending").toLowerCase()==="approved";$("approval").textContent=isApproved?"Verified":"Verification Pending";$("approval").className="pill "+(isApproved?"green":"yellow");$("approval").classList.toggle("hidden",isApproved);$("approvalNotice").textContent="Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।";$("approvalNotice").classList.toggle("hidden",isApproved);$("accountStatus").textContent="Current status: "+(isApproved?"Approved":(driver.status||"pending"));}
 async function loadData(){try{const u=auth.currentUser;if(!u)return;const [av,own,pay,cod]=await Promise.all([
 getDocs(query(collection(db,"bookings"),where("status","==","Available"))),
 getDocs(query(collection(db,"bookings"),where("driverUid","==",u.uid))),
