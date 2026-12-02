@@ -285,7 +285,7 @@
           stopCustomers=db.collection('customerProfiles').onSnapshot(s=>{allLiveCustomers=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveCustomers();updateLiveStats();},e=>console.error('Customer profiles listener',e));
           stopDriverActivities=db.collection('driverActivity').orderBy('createdAt','desc').limit(100).onSnapshot(s=>{allDriverActivities=s.docs.map(d=>({id:d.id,...d.data()}));renderDriverActivities();},e=>{console.error('Driver activity listener',e);$id('driverActivityList').innerHTML='<div class=\"empty-row\">Driver activity load nahi hui: '+safeLive(e.message)+'</div>';});
           stopDriverLocations=db.collection("driverLocations").onSnapshot(s=>{allLiveLocations=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveTracking();renderHomeLivePreview();},e=>{console.error("Driver location listener",e);$id("liveTrackingDrivers").innerHTML='<div class="empty-row">Live location load नहीं हुई: '+safeLive(e.message)+'</div>';});
-          stopCod=db.collection('codCollections').onSnapshot(s=>{allCodCollections=s.docs.map(d=>({id:d.id,...d.data()}));renderCodLedger();},e=>{console.error('COD ledger listener',e);$id('codLedgerRows').innerHTML='<tr><td colspan=\"7\" class=\"empty-row\">COD ledger load nahi hua: '+safeLive(e.message)+'</td></tr>';});
+          stopCod=db.collection('codCollections').onSnapshot(s=>{allCodCollections=s.docs.map(d=>({id:d.id,...d.data()}));renderCodLedger();updateLiveStats();},e=>{console.error('COD ledger listener',e);$id('codLedgerRows').innerHTML='<tr><td colspan=\"7\" class=\"empty-row\">COD ledger load nahi hua: '+safeLive(e.message)+'</td></tr>';});
         }
         function renderCodLedger(){
           const rows=$id('codLedgerRows');if(!rows)return;
