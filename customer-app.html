@@ -358,6 +358,7 @@ function renderTracking(b){
   Completed:'✓ आपकी Delivery पूरी हो गई है',
   Cancelled:'Booking रद्द कर दी गई है'
  };
+ $('trackStatus').style.display=b.status==='Reached Receiver'?'none':'';
  $('trackStatus').textContent=statusMessages[b.status]||('Booking Status: '+String(b.status||'Pending'));
  if(active){$('trackDriver').innerHTML='<b>Driver: '+safe(b.driverName||'Driver')+'</b><br>मोबाइल: '+(b.driverPhone?'<a href="tel:'+safe(b.driverPhone)+'">📞 '+safe(b.driverPhone)+' कॉल करें</a>':'अपडेट हो रहा है')+'<br>गाड़ी: '+safe(b.driverVehicleType||b.vehicleType||'—')+' • '+safe(b.driverVehicleNo||'नंबर अपडेट हो रहा है');if(b.driverUid){if(trackingLocUnsub)trackingLocUnsub();trackingLocUnsub=db.collection('driverLocations').doc(b.driverUid).onSnapshot(s=>{const loc=s.exists?s.data():null;updateTrackingLocation(b,loc);},e=>{$('trackEta').textContent='Live tracking permission उपलब्ध नहीं: '+e.message;});}else $('trackEta').textContent='Driver की Live Location का इंतज़ार है…';}
  else {$('trackDriver').textContent='Driver अभी आपकी Booking स्वीकार नहीं कर पाया है। उपलब्ध Driver के accept करते ही नाम, कॉल और Tracking दिखेगी।';$('trackEta').textContent='Driver की Live Location का इंतज़ार है…';}
