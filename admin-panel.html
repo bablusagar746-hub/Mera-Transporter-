@@ -122,7 +122,7 @@
         <div class="nav-item"><i class="fas fa-truck"></i> Vehicles</div>
         <div class="nav-item" data-page="drivers" id="driversNav"><i class="fas fa-users"></i> Drivers</div>
         <div class="nav-item"><i class="fas fa-map-marked-alt"></i> Live Tracking <span class="badge" style="background:var(--success);color:#0b1120;">LIVE</span></div>
-        <div class="nav-item"><i class="fas fa-chart-line"></i> Reports</div>
+        <div class="nav-item" data-page="reports" id="reportsNav"><i class="fas fa-chart-line"></i> Reports</div>
         <div class="nav-item" data-page="payments"><i class="fas fa-wallet"></i> Payments <span class="badge" id="paymentNavBadge">COD</span></div>
         <div class="sidebar-footer"><div class="nav-item"><i class="fas fa-cog"></i> Settings</div><div class="nav-item" id="adminLogout"><i class="fas fa-sign-out-alt"></i> Logout</div></div>
     </nav>
@@ -158,16 +158,6 @@
                     <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;font-size:.75rem;"><div><span class="text-dim">Driver:</span> <b>Rajesh Kumar</b></div><div><span class="text-dim">Vehicle:</span> <b>Tata LPT 1618</b></div><div><span class="text-dim">Speed:</span> <b style="color:var(--primary);" id="liveSpeed">62 km/h</b></div></div>
                 </div>
             </div>
-            <div class="three-col">
-                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Revenue Trend</h3><span class="text-dim" style="font-size:.75rem;">Last 6 months</span></div><div class="chart-container"><canvas id="revenueChart"></canvas></div></div>
-                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Booking vs Delivery</h3><span class="text-dim" style="font-size:.75rem;">This week</span></div><div class="chart-container"><canvas id="bookingChart"></canvas></div></div>
-                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Top Drivers</h3><span class="text-dim" style="font-size:.75rem;">This month</span></div>
-                    <div class="driver-card"><div class="driver-avatar">RK</div><div class="driver-info"><div class="dname">Rajesh Kumar</div><div class="droute">Delhi — Mumbai · 24 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.9</div></div>
-                    <div class="driver-card"><div class="driver-avatar">AS</div><div class="driver-info"><div class="dname">Amit Singh</div><div class="droute">Jaipur — Ahmedabad · 19 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.8</div></div>
-                    <div class="driver-card"><div class="driver-avatar">SP</div><div class="driver-info"><div class="dname">Suresh Patel</div><div class="droute">Lucknow — Kanpur · 16 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.7</div></div>
-                    <div class="driver-card"><div class="driver-avatar">VV</div><div class="driver-info"><div class="dname">Vikram Verma</div><div class="droute">Chennai — Bangalore · 14 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.6</div></div>
-                </div>
-            </div>
             <div class="two-col">
                 <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Vehicle Fleet Status</h3><span class="text-dim" style="font-size:.75rem;">18 available</span></div>
                     <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Tata LPT 1618</div><div class="plate">HR-38-AB-1234 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
@@ -188,6 +178,17 @@
             </div>
         </section>
 
+        <section class="payment-section" id="reportsPage"><div class="glass"><h2>Reports & Analytics</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Revenue trend, weekly bookings aur top drivers.</p></div><div class="three-col">
+                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Revenue Trend</h3><span class="text-dim" style="font-size:.75rem;">Last 6 months</span></div><div class="chart-container"><canvas id="revenueChart"></canvas></div></div>
+                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Booking vs Delivery</h3><span class="text-dim" style="font-size:.75rem;">This week</span></div><div class="chart-container"><canvas id="bookingChart"></canvas></div></div>
+                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Top Drivers</h3><span class="text-dim" style="font-size:.75rem;">This month</span></div>
+                    <div class="driver-card"><div class="driver-avatar">RK</div><div class="driver-info"><div class="dname">Rajesh Kumar</div><div class="droute">Delhi — Mumbai · 24 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.9</div></div>
+                    <div class="driver-card"><div class="driver-avatar">AS</div><div class="driver-info"><div class="dname">Amit Singh</div><div class="droute">Jaipur — Ahmedabad · 19 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.8</div></div>
+                    <div class="driver-card"><div class="driver-avatar">SP</div><div class="driver-info"><div class="dname">Suresh Patel</div><div class="droute">Lucknow — Kanpur · 16 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.7</div></div>
+                    <div class="driver-card"><div class="driver-avatar">VV</div><div class="driver-info"><div class="dname">Vikram Verma</div><div class="droute">Chennai — Bangalore · 14 trips</div></div><div class="driver-rating"><i class="fas fa-star"></i> 4.6</div></div>
+                </div>
+            </div>
+            </section>
         <section class="payment-section" id="bookingsLivePage"><div class="glass"><h2>Recent Bookings</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Customer App se aane wali latest bookings yahan realtime dikhengi.</p><div class="table-wrap recent-bookings-wrap"><table class="recent-bookings-table"><thead><tr><th>Booking ID</th><th>Customer</th><th>Route</th><th>Status</th></tr></thead><tbody id="recentBookingRows"><tr><td colspan="4" class="empty-row">Firebase se bookings load ho rahi hain…</td></tr></tbody></table></div></div><div class="glass" style="margin-top:16px"><h2>All Live Bookings</h2><div id="liveBookingsList" class="table-wrap">Loading…</div></div></section>
         <section class="payment-section" id="driversLivePage"><div class="glass"><h2>Driver Directory</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Driver App से जुड़े सभी Drivers की live स्थिति और जानकारी।</p><div id="driverStatusFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="pay-btn secondary" data-driver-filter="all">All Drivers (0)</button><button type="button" class="pay-btn success" data-driver-filter="online">Online (0)</button><button type="button" class="pay-btn secondary" data-driver-filter="offline">Offline (0)</button></div><div id="liveDriversList">Loading…</div></div><div class="glass" style="margin-top:16px"><h2>Live Driver Activity</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Online/Offline, Booking Accept, Trip Status और Profile/Vehicle बदलाव की ताज़ा गतिविधियाँ।</p><div id="driverActivityList">Activity लोड हो रही है…</div></div></section>
 
@@ -339,11 +340,11 @@
 
         // Page navigation
         function showPage(page){
-            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers';
-            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers)?'block':'none';
+            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers',isReports=page==='reports';
+            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers&&!isReports)?'block':'none';
             document.getElementById('paymentsPage').classList.toggle('visible',isPayments);
-            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);
-            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':'Good morning, <span>Admin</span>';
+            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);document.getElementById('reportsPage').classList.toggle('visible',isReports);
+            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':isReports?'Reports & Analytics <span>Admin</span>':'Good morning, <span>Admin</span>';
             document.querySelectorAll('.sidebar .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
             document.querySelectorAll('.bottom-nav-item').forEach((n,i)=>n.classList.toggle('active',isPayments?i===2:(isBookings?i===1:(isDrivers?i===4:i===0))));
             if(window.innerWidth<=768){sidebar.classList.remove('open');overlay.classList.remove('open')}
