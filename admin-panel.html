@@ -119,7 +119,7 @@
         <div class="sidebar-logo"><i class="fas fa-truck-fast"></i>Mera Transporter</div>
         <div class="nav-item active" data-page="dashboard"><i class="fas fa-th-large"></i> Dashboard</div>
         <div class="nav-item" data-page="bookings" id="bookingsNav"><i class="fas fa-calendar-check"></i> Bookings <span class="badge" id="bookingCountBadge">0</span></div>
-        <div class="nav-item"><i class="fas fa-truck"></i> Vehicles</div>
+        <div class="nav-item" data-page="vehicles" id="vehiclesNav"><i class="fas fa-truck"></i> Vehicles</div>
         <div class="nav-item" data-page="drivers" id="driversNav"><i class="fas fa-users"></i> Drivers</div>
         <div class="nav-item"><i class="fas fa-map-marked-alt"></i> Live Tracking <span class="badge" style="background:var(--success);color:#0b1120;">LIVE</span></div>
         <div class="nav-item" data-page="reports" id="reportsNav"><i class="fas fa-chart-line"></i> Reports</div>
@@ -159,13 +159,6 @@
                 </div>
             </div>
             <div class="two-col">
-                <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Vehicle Fleet Status</h3><span class="text-dim" style="font-size:.75rem;">18 available</span></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Tata LPT 1618</div><div class="plate">HR-38-AB-1234 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Ashok Leyland 412</div><div class="plate">HR-38-XY-5678 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Eicher Pro 3015</div><div class="plate">HR-38-PQ-9012 · Idle</div></div><div class="vehicle-status-dot idle"></div></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">BharatBenz 2823</div><div class="plate">HR-38-LM-3456 · Maintenance</div></div><div class="vehicle-status-dot maintenance"></div></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Mahindra Furio 14</div><div class="plate">HR-38-RS-7890 · Available</div></div><div class="vehicle-status-dot active"></div></div>
-                </div>
                 <div class="glass" style="display:flex;flex-direction:column;gap:14px;"><h3 class="fw-600">Quick Actions</h3>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                     <div style="background:rgba(56,189,248,.1);color:var(--primary);padding:16px;border-radius:14px;text-align:center;cursor:pointer;border:1px solid rgba(56,189,248,.15);"><i class="fas fa-plus" style="font-size:1.4rem;margin-bottom:6px;display:block;"></i><span style="font-size:.85rem;font-weight:600;">New Booking</span></div>
@@ -178,6 +171,14 @@
             </div>
         </section>
 
+        <section class="payment-section" id="vehiclesPage"><div class="glass"><h2>Vehicle Fleet</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Fleet status और vehicles की जानकारी।</p><div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Vehicle Fleet Status</h3><span class="text-dim" style="font-size:.75rem;">18 available</span></div>
+                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Tata LPT 1618</div><div class="plate">HR-38-AB-1234 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
+                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Ashok Leyland 412</div><div class="plate">HR-38-XY-5678 · En Route</div></div><div class="vehicle-status-dot active"></div></div>
+                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Eicher Pro 3015</div><div class="plate">HR-38-PQ-9012 · Idle</div></div><div class="vehicle-status-dot idle"></div></div>
+                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">BharatBenz 2823</div><div class="plate">HR-38-LM-3456 · Maintenance</div></div><div class="vehicle-status-dot maintenance"></div></div>
+                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-truck"></i></div><div class="vehicle-info"><div class="name">Mahindra Furio 14</div><div class="plate">HR-38-RS-7890 · Available</div></div><div class="vehicle-status-dot active"></div></div>
+                </div>
+                </div></section>
         <section class="payment-section" id="reportsPage"><div class="glass"><h2>Reports & Analytics</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Revenue trend, weekly bookings aur top drivers.</p></div><div class="three-col">
                 <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Revenue Trend</h3><span class="text-dim" style="font-size:.75rem;">Last 6 months</span></div><div class="chart-container"><canvas id="revenueChart"></canvas></div></div>
                 <div class="glass"><div class="flex-between mb-2"><h3 class="fw-600">Booking vs Delivery</h3><span class="text-dim" style="font-size:.75rem;">This week</span></div><div class="chart-container"><canvas id="bookingChart"></canvas></div></div>
@@ -340,11 +341,11 @@
 
         // Page navigation
         function showPage(page){
-            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers',isReports=page==='reports';
-            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers&&!isReports)?'block':'none';
+            const isPayments=page==='payments',isBookings=page==='bookings',isDrivers=page==='drivers',isReports=page==='reports',isVehicles=page==='vehicles';
+            document.getElementById('dashboardPage').style.display=(!isPayments&&!isBookings&&!isDrivers&&!isReports&&!isVehicles)?'block':'none';
             document.getElementById('paymentsPage').classList.toggle('visible',isPayments);
-            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);document.getElementById('reportsPage').classList.toggle('visible',isReports);
-            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':isReports?'Reports & Analytics <span>Admin</span>':'Good morning, <span>Admin</span>';
+            document.getElementById('bookingsLivePage').classList.toggle('visible',isBookings);document.getElementById('driversLivePage').classList.toggle('visible',isDrivers);document.getElementById('reportsPage').classList.toggle('visible',isReports);document.getElementById('vehiclesPage').classList.toggle('visible',isVehicles);
+            document.getElementById('pageHeading').innerHTML=isPayments?'Payment Management <span>Admin</span>':isBookings?'Live Bookings <span>Admin</span>':isDrivers?'Drivers <span>Admin</span>':isReports?'Reports & Analytics <span>Admin</span>':isVehicles?'Vehicle Fleet <span>Admin</span>':'Good morning, <span>Admin</span>';
             document.querySelectorAll('.sidebar .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
             document.querySelectorAll('.bottom-nav-item').forEach((n,i)=>n.classList.toggle('active',isPayments?i===2:(isBookings?i===1:(isDrivers?i===4:i===0))));
             if(window.innerWidth<=768){sidebar.classList.remove('open');overlay.classList.remove('open')}
