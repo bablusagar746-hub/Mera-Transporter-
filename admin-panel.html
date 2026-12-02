@@ -155,10 +155,11 @@
 
         <section id="dashboardPage">
             <div class="stats-grid">
-                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(56,189,248,.12);color:var(--primary);"><i class="fas fa-calendar-check"></i></div><div class="label">Total Bookings</div><div class="value" id="totalBookings">1,284</div><div class="change up"><i class="fas fa-arrow-up"></i> +12.8%</div></div>
-                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-truck"></i></div><div class="label">Active Trips</div><div class="value" id="activeTrips">36</div><div class="change up"><i class="fas fa-arrow-up"></i> +6.3%</div></div>
-                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(234,179,8,.12);color:var(--warning);"><i class="fas fa-warehouse"></i></div><div class="label">Approved Drivers</div><div class="value" id="availVehicles">0</div><div class="change">Approved driver accounts</div></div>
-                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-indian-rupee-sign"></i></div><div class="label">Revenue (This Month)</div><div class="value" id="revenueVal">₹8.42L</div><div class="change up"><i class="fas fa-arrow-up"></i> +8.4%</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-signal"></i></div><div class="label">Online Drivers</div><div class="value" id="homeOnlineDrivers">0</div><div class="change">अभी Online</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(56,189,248,.12);color:var(--primary);"><i class="fas fa-calendar-plus"></i></div><div class="label">New Bookings</div><div class="value" id="homeNewBookings">0</div><div class="change">Available / Pending</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-circle-check"></i></div><div class="label">Booking Completed</div><div class="value" id="homeCompletedBookings">0</div><div class="change">Completed / Delivered</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-mobile-screen-button"></i></div><div class="label">Customer App Users</div><div class="value" id="homeCustomerUsers">0</div><div class="change">Registered customer accounts</div></div>
+                <div class="glass stat-card"><div class="icon-circle" style="background:rgba(234,179,8,.12);color:var(--warning);"><i class="fas fa-id-card"></i></div><div class="label">Total Drivers</div><div class="value" id="homeTotalDrivers">0</div><div class="change">All registered drivers</div></div>
             </div>
             <div class="two-col">
                 <div class="two-col">
@@ -246,17 +247,18 @@
     <script>
         const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f",measurementId:"G-45GVXXDK1Q"};
         if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allDriverActivities=[],allLiveLocations=[],driverStatusFilter='all';let stopBookings=null,stopPayments=null,stopDrivers=null,stopCod=null,stopDriverActivities=null,stopDriverLocations=null;let trackingMap=null,trackingMarkers=new Map();let allCodCollections=[];
+        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLiveCustomers=[],allDriverActivities=[],allLiveLocations=[],driverStatusFilter='all';let stopBookings=null,stopPayments=null,stopDrivers=null,stopCustomers=null,stopCod=null,stopDriverActivities=null,stopDriverLocations=null;let trackingMap=null,trackingMarkers=new Map();let allCodCollections=[];
         const $id=id=>document.getElementById(id);const safeLive=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const loginMsg=t=>{$id('adminLoginMessage').textContent=t};
         function openAdmin(){document.body.classList.add('admin-authenticated');$id('adminLoginGate').style.display='none';}
         function closeAdmin(){document.body.classList.remove('admin-authenticated');$id('adminLoginGate').style.display='grid';}
         async function verifyAdmin(user){const s=await db.collection('users').doc(user.uid).get();return s.exists&&s.data().role==='admin';}
         async function startAdminLive(){
-          if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCod)stopCod();if(stopDriverActivities)stopDriverActivities();
+          if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCustomers)stopCustomers();if(stopCod)stopCod();if(stopDriverActivities)stopDriverActivities();
           stopBookings=db.collection('bookings').orderBy('createdAt','desc').onSnapshot(s=>{allLiveBookings=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveBookings();updateLiveStats();},e=>console.error('Bookings listener',e));
           stopPayments=db.collection('payments').orderBy('createdAt','desc').onSnapshot(s=>{allLivePayments=s.docs.map(d=>({id:d.id,...d.data()}));payments=allLivePayments;renderPayments();},e=>console.error('Payments listener',e));
           stopDrivers=db.collection('drivers').onSnapshot(s=>{allLiveDrivers=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveDrivers();updateLiveStats();},e=>{console.error('Drivers listener',e);$id('liveDriversList').innerHTML='<div class=\"empty-row\">Drivers load nahi hue: '+safeLive(e.message)+'</div>';});
+          stopCustomers=db.collection('customerProfiles').onSnapshot(s=>{allLiveCustomers=s.docs.map(d=>({id:d.id,...d.data()}));updateLiveStats();},e=>console.error('Customer profiles listener',e));
           stopDriverActivities=db.collection('driverActivity').orderBy('createdAt','desc').limit(100).onSnapshot(s=>{allDriverActivities=s.docs.map(d=>({id:d.id,...d.data()}));renderDriverActivities();},e=>{console.error('Driver activity listener',e);$id('driverActivityList').innerHTML='<div class=\"empty-row\">Driver activity load nahi hui: '+safeLive(e.message)+'</div>';});
           stopDriverLocations=db.collection("driverLocations").onSnapshot(s=>{allLiveLocations=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveTracking();},e=>{console.error("Driver location listener",e);$id("liveTrackingDrivers").innerHTML='<div class="empty-row">Live location load नहीं हुई: '+safeLive(e.message)+'</div>';});
           stopCod=db.collection('codCollections').onSnapshot(s=>{allCodCollections=s.docs.map(d=>({id:d.id,...d.data()}));renderCodLedger();},e=>{console.error('COD ledger listener',e);$id('codLedgerRows').innerHTML='<tr><td colspan=\"7\" class=\"empty-row\">COD ledger load nahi hua: '+safeLive(e.message)+'</td></tr>';});
@@ -274,7 +276,11 @@
         function updateLiveStats(){
           const active=allLiveBookings.filter(b=>['Assigned','Accepted','Started','In Progress','Pickup Reached','Picked Up','In Transit'].includes(b.status)).length;
           const month=new Date();const revenue=allLiveBookings.filter(b=>['Completed','Delivered'].includes(b.status)&&b.completedAt?.toDate&&b.completedAt.toDate().getMonth()===month.getMonth()&&b.completedAt.toDate().getFullYear()===month.getFullYear()).reduce((n,b)=>n+Number(b.collectedAmount??b.fare??0),0);
-          renderCodLedger();$id('totalBookings').textContent=allLiveBookings.length;$id('activeTrips').textContent=active;$id('availVehicles').textContent=allLiveDrivers.filter(d=>String(d.status||'pending').toLowerCase()==='approved').length;
+          renderCodLedger();$id('homeOnlineDrivers').textContent=allLiveDrivers.filter(d=>d.online===true&&String(d.status||'').toLowerCase()==='approved').length;
+          $id('homeNewBookings').textContent=allLiveBookings.filter(b=>['Available','Pending'].includes(String(b.status||''))).length;
+          $id('homeCompletedBookings').textContent=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).length;
+          $id('homeCustomerUsers').textContent=allLiveCustomers.length;
+          $id('homeTotalDrivers').textContent=allLiveDrivers.length;
           $id('revenueVal').textContent='₹'+revenue.toLocaleString('en-IN');$id('bookingCountBadge').textContent=allLiveBookings.length;
         }
         function renderLiveBookings(){
