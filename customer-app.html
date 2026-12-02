@@ -85,7 +85,7 @@ textarea{min-height:78px}
 <section class="card"><h3 class="sect"><span class="n">2</span> Drop Address</h3><input id="drop" required autocomplete="off" placeholder="जैसे Sector 15, Faridabad"><div class="locationResults" id="dropResults"></div><div class="hint" id="dropChosen" hidden></div><div class="grid"><div><label>जिस व्यक्ति को सामान मिलेगा उसका नाम</label><input id="receiverName" required placeholder="सामान लेने वाले का नाम"></div><div><label>सामान लेने वाले का मोबाइल</label><input id="receiverPhone" required inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर"></div></div></section>
 <section class="card"><h3 class="sect"><span class="n">3</span> कौन-सी गाड़ी चाहिए?</h3><label>गाड़ी चुनें</label><div class="vehicle"><button type="button" class="v active" id="ev" onclick="chooseVehicle('EV Loader')"><b>EV Loader</b><small>छोटा सामान • 350 kg तक</small><strong>₹30 / km</strong></button><button type="button" class="v" id="l5" onclick="chooseVehicle('L5 EV Loader')"><b>L5 EV Loader</b><small>भारी सामान • 500 kg तक</small><strong>₹35 / km</strong></button></div><input id="distance" type="hidden" value=""><div id="routeDistance" hidden></div><div id="routeStatus" hidden></div><div class="fare"><div class="faretop"><span id="vehicleLabel">EV Loader</span><span id="rateLabel">₹30 / km</span></div><div class="amount" id="fareAmount">₹200 <small>minimum fare</small></div><div class="hint" id="fareNote">पहले 5 km के लिए minimum ₹200; उसके बाद ₹30/km के हिसाब से।</div><div class="hint tollNotice" id="tollNote" style="margin-top:9px;padding:9px 10px;border-radius:9px;background:#fff7e8;border:1px solid #f1dfb8;color:#79521b">दिल्ली में MCD टोल लागू होने वाले entry point से गुजरने पर टोल अलग से लग सकता है। अभी route service exact toll plaza की पुष्टि नहीं करती, इसलिए यह किराये में शामिल नहीं है।</div></div><label>भुगतान कैसे करेंगे?</label><select id="paymentMode" required><option value="COD Cash">Cash – ड्राइवर को नकद</option><option value="COD UPI">UPI – ड्राइवर को UPI</option><option value="Online" disabled>Online (जल्द उपलब्ध होगा)</option></select><button class="btn" id="submitBooking" type="submit" disabled>बुकिंग पक्की करें</button><div id="bookingMsg" class="notice"></div></section>
 </form>
-<section class="card hidden" id="trackingSection"><h3 class="sect"><span class="n">🚚</span> आपकी Booking Tracking</h3><div id="trackStatus" class="trackStatus">आपके लिए Driver खोजा जा रहा है…</div><div id="trackDriver" class="trackDriver">जैसे ही कोई Driver Booking स्वीकार करेगा, उसकी जानकारी यहाँ दिखेगी।</div><div id="trackPayment" class="trackDriver">कुल किराया और भुगतान की जानकारी यहाँ दिखेगी।</div><div id="driverMap"></div><div id="trackEta" class="trackStatus">Driver की Live Location का इंतज़ार है…</div><button class="btn danger" id="cancelTrackingBooking" type="button" style="width:100%;margin:8px 0">✖ Booking Cancel करें</button><p id="cancelBookingMsg" class="hint"></p><button class="btn light" id="backToHistory" type="button">मेरी Booking History</button></section>
+<section class="card hidden" id="trackingSection"><h3 class="sect"><span class="n">🚚</span> आपकी Booking Tracking</h3><div id="trackStatus" class="trackStatus">आपके लिए Driver खोजा जा रहा है…</div><div id="trackDriver" class="trackDriver">जैसे ही कोई Driver Booking स्वीकार करेगा, उसकी जानकारी यहाँ दिखेगी।</div><div id="trackPayment" class="trackDriver">कुल किराया और भुगतान की जानकारी यहाँ दिखेगी।</div><div id="driverMap"></div><div id="trackEta" class="trackStatus">Driver की Live Location का इंतज़ार है…</div><button class="btn danger" id="cancelTrackingBooking" type="button" style="width:100%;margin:8px 0">✖ Booking Cancel करें</button><div id="cancelReasonWrap" class="hidden" style="margin:8px 0"><label for="cancelReason">Cancel करने का कारण चुनें</label><select id="cancelReason" class="field" style="width:100%;padding:12px;border-radius:9px"><option value="">कारण चुनें</option><option>Wrong address</option><option>Change mind</option><option>Booking by mistake</option><option>सामान Overloaded है</option><option>अब जरूरत नहीं है</option><option>Driver बहुत देर से आ रहा है</option><option>दूसरा वाहन मिल गया</option><option>अन्य</option></select></div><p id="cancelBookingMsg" class="hint"></p><button class="btn light" id="backToHistory" type="button">मेरी Booking History</button></section>
 <section class="card hidden" id="historySection"><h3 class="sect"><span class="n">✓</span> मेरी Booking History</h3><div class="hint">यहाँ आपकी सभी बुकिंग, Trip Status, Payment Status, जमा रकम और बाकी रकम दिखाई देगी।</div><div id="myBookings" class="muted" style="margin-top:10px">Bookings load हो रही हैं…</div><button class="btn light" id="backToBooking" type="button">＋ नई बुकिंग करें</button></section>
 <section class="card hidden" id="profileSection"><h3 class="sect"><span class="n">👤</span> मेरी Customer Profile</h3><div class="hint">अपना नाम एक बार भरें। मोबाइल नंबर OTP से सत्यापित है, दोबारा भरने की जरूरत नहीं।</div><label for="profileName">आपका पूरा नाम</label><input id="profileName" autocomplete="name" placeholder="अपना पूरा नाम लिखें"><label for="profilePhone">Verified Mobile Number</label><input id="profilePhone" readonly aria-readonly="true"><button class="btn" id="saveProfile" type="button">नाम सेव करें</button><div id="profileMsg" class="notice"></div></section>
 </div>
@@ -355,21 +355,28 @@ async function updateTrackingLocation(b,loc){
  catch(e){$('trackEta').textContent='Driver की Live Location दिख रही है। अनुमानित समय अभी उपलब्ध नहीं है।';}
 }
 async function cancelCustomerBooking(id){
- const msg=$('cancelBookingMsg'),btn=$('cancelTrackingBooking');
- if(!confirm('क्या आप यह Booking Cancel करना चाहते हैं? यह सुविधा Driver के Booking स्वीकार करने से पहले ही उपलब्ध है।'))return;
+ const msg=$('cancelBookingMsg'),btn=$('cancelTrackingBooking'),reasonWrap=$('cancelReasonWrap');
  try{
-  btn.disabled=true;msg.textContent='Booking cancel हो रही है…';
+  btn.disabled=true;msg.textContent='Booking की स्थिति जाँची जा रही है…';
   const ref=db.collection('bookings').doc(id);
   await db.runTransaction(async tx=>{
    const snap=await tx.get(ref);
    if(!snap.exists)throw new Error('Booking नहीं मिली।');
    const b=snap.data();
    if(b.customerUid!==currentUser.uid)throw new Error('यह आपकी Booking नहीं है।');
-   if(b.status!=='Available')throw new Error('Driver Booking स्वीकार कर चुका है या काम शुरू हो गया है। अब App से Cancel नहीं कर सकते।');
-   tx.update(ref,{status:'Cancelled',cancelledAt:firebase.firestore.FieldValue.serverTimestamp(),cancelledBy:'customer'});
+   const accepted=['Assigned','Accepted'].includes(b.status);
+   if(!['Available','Assigned','Accepted'].includes(b.status))throw new Error('Pickup पहुँचने या सामान उठने के बाद App से Cancel नहीं कर सकते। कृपया Support से संपर्क करें।');
+   let reason='Before driver acceptance';
+   if(accepted){
+    reason=$('cancelReason').value;
+    if(!reason)throw new Error('कृपया Cancel करने का कारण चुनें।');
+   }
+   tx.update(ref,{status:'Cancelled',cancelledAt:firebase.firestore.FieldValue.serverTimestamp(),cancelledBy:'customer',cancellationReason:reason});
   });
-  msg.textContent='✓ Booking Cancel कर दी गई है।';
- }catch(e){msg.textContent='Cancel नहीं हुई: '+e.message;btn.disabled=false;}
+  msg.textContent='✓ Booking Cancel कर दी गई है। Driver App पर भी अपडेट चला गया है।';
+  reasonWrap.classList.add('hidden');
+ }catch(e){msg.textContent='Cancel नहीं हुई: '+e.message;}
+ finally{btn.disabled=false;}
 }
 window.cancelCustomerBookingFromHistory=id=>cancelCustomerBooking(id);
 $('cancelTrackingBooking').addEventListener('click',()=>{if(trackingBookingId)cancelCustomerBooking(trackingBookingId);});
@@ -391,10 +398,10 @@ function renderTracking(b){
  $('trackStatus').style.display=b.status==='Reached Receiver'?'none':'';
  $('trackEta').style.display=b.status==='Reached Receiver'?'none':'';
  $('trackStatus').textContent=statusMessages[b.status]||('Booking Status: '+String(b.status||'Pending'));
- const canCancel=b.status==='Available';
+ const canCancel=['Available','Assigned','Accepted'].includes(b.status);\n $('cancelReasonWrap').classList.toggle('hidden',!['Assigned','Accepted'].includes(b.status));\n $('cancelTrackingBooking').textContent=['Assigned','Accepted'].includes(b.status)?'✖ Booking Cancel करें (कारण चुनें)':'✖ Booking Cancel करें';
  $('cancelTrackingBooking').classList.toggle('hidden',!canCancel);
  $('cancelTrackingBooking').disabled=false;
- $('cancelBookingMsg').textContent=b.status==='Cancelled'?'यह Booking Cancel हो चुकी है।':(canCancel?'Driver के स्वीकार करने से पहले आप Booking Cancel कर सकते हैं।':'Driver ने Booking स्वीकार कर ली है; App से Cancel उपलब्ध नहीं है।');
+ $('cancelBookingMsg').textContent=b.status==='Cancelled'?'यह Booking Cancel हो चुकी है।':(canCancel?'Driver के स्वीकार करने से पहले आप Booking Cancel कर सकते हैं।':'Driver ने Booking स्वीकार कर ली है। Cancel करने के लिए कारण चुनें।');
 
  if(active){$('trackDriver').innerHTML='<b>Driver: '+safe(b.driverName||'Driver')+'</b><br>मोबाइल: '+(b.driverPhone?'<a href="tel:'+safe(b.driverPhone)+'">📞 '+safe(b.driverPhone)+' कॉल करें</a>':'अपडेट हो रहा है')+'<br>गाड़ी: '+safe(b.driverVehicleType||b.vehicleType||'—')+' • '+safe(b.driverVehicleNo||'नंबर अपडेट हो रहा है');if(b.driverUid){if(trackingLocUnsub)trackingLocUnsub();trackingLocUnsub=db.collection('driverLocations').doc(b.driverUid).onSnapshot(s=>{const loc=s.exists?s.data():null;updateTrackingLocation(b,loc);},e=>{$('trackEta').textContent='Live tracking permission उपलब्ध नहीं: '+e.message;});}else $('trackEta').textContent='Driver की Live Location का इंतज़ार है…';}
  else {$('trackDriver').textContent='Driver अभी आपकी Booking स्वीकार नहीं कर पाया है। उपलब्ध Driver के accept करते ही नाम, कॉल और Tracking दिखेगी।';$('trackEta').textContent='Driver की Live Location का इंतज़ार है…';}
@@ -420,7 +427,7 @@ function renderCustomerBookingHistory(arr){
   if(b.paymentStatus==='collected')remaining=0;
   const paymentLabel=b.paymentStatus==='collected'?'Collected':b.paymentStatus==='partial'?'Partially Collected':b.paymentStatus==='online_pending_verification'?'Online verification pending':b.paymentStatus==='pending'?'Payment pending':hasPaymentRecord?'Payment status: '+String(b.paymentStatus):'पुरानी booking — payment record नहीं मिला';
   const verifyNote=!hasPaymentRecord?'<div class="hint">इस booking का payment record सिस्टम में उपलब्ध नहीं है।</div>':'';
-  const cancelAction=b.status==='Available'?'<button type="button" class="btn danger" style="margin-top:9px;width:100%" onclick="window.cancelCustomerBookingFromHistory && window.cancelCustomerBookingFromHistory(\''+b.id+'\')">✖ Booking Cancel करें</button>':'';
+  const cancelAction=['Available','Assigned','Accepted'].includes(b.status)?'<button type="button" class="btn danger" style="margin-top:9px;width:100%" onclick="window.cancelCustomerBookingFromHistory && window.cancelCustomerBookingFromHistory(\''+b.id+'\')">✖ Booking Cancel करें</button>':'';
   const activeDriver=!!b.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(b.status);
   const loc=(window.customerDriverLocations||{})[b.driverUid]||{};
   const liveLocation=activeDriver&&typeof loc.latitude==='number'&&typeof loc.longitude==='number'?'<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+loc.latitude+','+loc.longitude+'">📍 Driver की Live Location देखें</a>':'';
