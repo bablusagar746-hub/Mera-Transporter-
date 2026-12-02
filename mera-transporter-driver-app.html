@@ -236,31 +236,31 @@ async function logDriverActivity(type,details={}){try{const u=auth.currentUser;i
 function updateOnlineUI(){const on=driver.online===true;$("onlineToggle").textContent=on?"ONLINE":"OFFLINE";$("onlineToggle").classList.toggle("is-online",on);$("onlineStatusText").textContent=on?"आप Online हैं। नई Bookings यहीं दिखाई देंगी और notification बजेगा।":"आप Offline हैं। नई Bookings नहीं दिखाई देंगी।";}
 async function playBookingAlert(){
  try{
-  if(navigator.vibrate)navigator.vibrate([350,150,350,150,700]);
+  if(navigator.vibrate)navigator.vibrate([180,90,180,90,420]);
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!beepContext)beepContext=new C();
   if(beepContext.state==="suspended")await beepContext.resume();
   if(beepContext.state!=="running")return;
   const now=beepContext.currentTime;
-  // New softer three-note alert, pause, then a short two-note signature.
-  const notes=[659,784,988,784,1175];
-  const starts=[0,.20,.40,.92,1.16];
+  // Distinct, gentle doorbell-style rising chime.
+  const notes=[523.25,659.25,783.99,1046.5,783.99];
+  const starts=[0,.24,.48,.76,1.18];
   notes.forEach((hz,i)=>{
    const osc=beepContext.createOscillator(),gain=beepContext.createGain();
-   osc.type="triangle";osc.frequency.setValueAtTime(hz,now+starts[i]);
+   osc.type="sine";osc.frequency.setValueAtTime(hz,now+starts[i]);
    osc.connect(gain);gain.connect(beepContext.destination);
    gain.gain.setValueAtTime(.0001,now+starts[i]);
-   gain.gain.exponentialRampToValueAtTime(.24,now+starts[i]+.025);
-   gain.gain.setValueAtTime(.24,now+starts[i]+.13);
-   gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.17);
-   osc.start(now+starts[i]);osc.stop(now+starts[i]+.18);
+   gain.gain.exponentialRampToValueAtTime(.20,now+starts[i]+.04);
+   gain.gain.setValueAtTime(.20,now+starts[i]+.20);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.27);
+   osc.start(now+starts[i]);osc.stop(now+starts[i]+.28);
   });
  }catch(e){console.warn("Booking alert could not play:",e);}
 }
 $("testAlert").onclick=async()=>{
  const supported=typeof navigator.vibrate==="function";
  let vibrated=false;
- if(supported){try{vibrated=navigator.vibrate([350,150,350,150,700])!==false;}catch(e){console.warn("Vibration test failed",e);}}
+ if(supported){try{vibrated=navigator.vibrate([180,90,180,90,420])!==false;}catch(e){console.warn("Vibration test failed",e);}}
  if(!beepContext){const C=window.AudioContext||window.webkitAudioContext;if(C)beepContext=new C();}
  if(beepContext&&beepContext.state==="suspended"){try{await beepContext.resume();}catch(e){}}
  await playBookingAlert();
