@@ -378,7 +378,7 @@ async function cancelCustomerBooking(id){
  }catch(e){msg.textContent='Cancel नहीं हुई: '+e.message;}
  finally{btn.disabled=false;}
 }
-window.cancelCustomerBookingFromHistory=id=>cancelCustomerBooking(id);
+window.cancelCustomerBookingFromHistory=id=>openTracking(id);
 $('cancelTrackingBooking').addEventListener('click',()=>{if(trackingBookingId)cancelCustomerBooking(trackingBookingId);});
 function renderTracking(b){
  const active=['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver','Completed'].includes(b.status);
