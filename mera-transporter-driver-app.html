@@ -266,7 +266,7 @@ async function acceptBooking(id){try{
  try{await setDoc(doc(db,"driverLocations",u.uid),{driverUid:u.uid,driverName:driver.name||"Driver",driverPhone:u.phoneNumber||driver.phone||"",vehicleNo:driver.vehicleNo||"",vehicleType:driver.vehicleType||"",activeBookingId:id,activeBookingNo:allBookings.find(x=>x.id===id)?.bookingNo||id,online:true,updatedAt:serverTimestamp()},{merge:true});}catch(locationError){console.warn("Initial driver location metadata update failed:",locationError);}
  alert("Booking accept हो गई।");await loadData();
  }catch(e){alert("Booking accept नहीं हुई: "+e.message);}}
-function changeStatus(id,status){try{const update={status,updatedAt:serverTimestamp()};if(status==="Pickup Reached")update.pickupReachedAt=serverTimestamp();if(status==="Picked Up")update.pickedUpAt=serverTimestamp();await setDoc(doc(db,"bookings",id),update,{merge:true});await logDriverActivity("trip_status_changed",{bookingId:id,status});await loadData();}catch(e){alert("Status update नहीं हुआ: "+e.message);}}
+async function changeStatus(id,status){try{const update={status,updatedAt:serverTimestamp()};if(status==="Pickup Reached")update.pickupReachedAt=serverTimestamp();if(status==="Picked Up")update.pickedUpAt=serverTimestamp();await setDoc(doc(db,"bookings",id),update,{merge:true});await logDriverActivity("trip_status_changed",{bookingId:id,status});await loadData();}catch(e){alert("Status update नहीं हुआ: "+e.message);}}
 async function completeTrip(b){try{
  const mode=String(b.paymentMode||b.paymentType||"").toLowerCase();
  if(mode.includes("cod")||mode.includes("cash")){
