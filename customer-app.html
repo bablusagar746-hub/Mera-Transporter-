@@ -63,6 +63,8 @@ textarea{min-height:78px}
 .trackDriver{padding:13px;border:1px solid #cfe1ef;border-radius:12px;background:#f5faff;margin:10px 0;line-height:1.8}
 .trackActions{display:flex;gap:9px}.trackActions a{flex:1;text-align:center;text-decoration:none}
 #driverMap{height:310px;width:100%;border-radius:13px;border:1px solid #d5e1ea;overflow:hidden;background:#e8f0f5}
+.vehicle-marker{width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #0878df;border-radius:50%;box-shadow:0 3px 10px #102d4440;font-size:25px;line-height:1;transform-origin:center center}
+.vehicle-marker span{display:block;line-height:1}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head>
 <body>
 <header class="top"><div class="topin"><div class="brand"><div class="logo">🚚</div><div class="brandText"><h1>Mera Transporter</h1><p>Fast • Safe • Reliable Delivery</p></div><div class="headerActions hidden" id="headerActions"><button class="headerIcon" id="openMenu" type="button" aria-label="Menu">☰</button></div></div><div class="hero"><div class="eyebrow">GOODS PICKUP & DELIVERY</div><h2>घर या दुकान से सामान भेजें</h2><p>Pickup और Drop भरें → अपने सामान के हिसाब से गाड़ी चुनें → किराया देखें → बुकिंग पक्की करें। आसान और साफ प्रक्रिया।</p></div></div></header>
@@ -323,7 +325,9 @@ async function updateTrackingLocation(b,loc){
  if(!loc||typeof loc.latitude!=='number'||typeof loc.longitude!=='number'){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
  ensureTrackingMap(b);if(!trackingMap)return;
  const here=[loc.latitude,loc.longitude],target=trackingTarget(b);
- if(!driverMarker)driverMarker=L.marker(here).addTo(trackingMap).bindPopup('Driver की Live Location');else driverMarker.setLatLng(here);
+ const heading=Number.isFinite(Number(loc.heading))?Number(loc.heading):0;
+ const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+heading+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
+ if(!driverMarker)driverMarker=L.marker(here,{icon:vehicleIcon,zIndexOffset:1000}).addTo(trackingMap).bindPopup('🚚 Driver की Live Location');else driverMarker.setLatLng(here).setIcon(vehicleIcon);
  if(pickupMarker)trackingMap.fitBounds(L.latLngBounds([here,pickupMarker.getLatLng()]).pad(.2));
  if(b.status==='Completed'){$('trackEta').textContent='✓ Delivery पूरी हो गई है।';return;}
  const seq=++etaRequest;
