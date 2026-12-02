@@ -236,30 +236,31 @@ async function logDriverActivity(type,details={}){try{const u=auth.currentUser;i
 function updateOnlineUI(){const on=driver.online===true;$("onlineToggle").textContent=on?"ONLINE":"OFFLINE";$("onlineToggle").classList.toggle("is-online",on);$("onlineStatusText").textContent=on?"आप Online हैं। नई Bookings यहीं दिखाई देंगी और notification बजेगा।":"आप Offline हैं। नई Bookings नहीं दिखाई देंगी।";}
 async function playBookingAlert(){
  try{
-  if(navigator.vibrate)navigator.vibrate([600,180,600,180,900]);
+  if(navigator.vibrate)navigator.vibrate([350,150,350,150,700]);
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!beepContext)beepContext=new C();
   if(beepContext.state==="suspended")await beepContext.resume();
   if(beepContext.state!=="running")return;
   const now=beepContext.currentTime;
-  const notes=[880,1175,880,1175,988,1318,988,1318];
-  const starts=[0,.22,.55,.77,1.10,1.32,1.65,1.87];
+  // New softer three-note alert, pause, then a short two-note signature.
+  const notes=[659,784,988,784,1175];
+  const starts=[0,.20,.40,.92,1.16];
   notes.forEach((hz,i)=>{
    const osc=beepContext.createOscillator(),gain=beepContext.createGain();
-   osc.type="square";osc.frequency.setValueAtTime(hz,now+starts[i]);
+   osc.type="triangle";osc.frequency.setValueAtTime(hz,now+starts[i]);
    osc.connect(gain);gain.connect(beepContext.destination);
    gain.gain.setValueAtTime(.0001,now+starts[i]);
-   gain.gain.exponentialRampToValueAtTime(.42,now+starts[i]+.018);
-   gain.gain.setValueAtTime(.42,now+starts[i]+.14);
-   gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.19);
-   osc.start(now+starts[i]);osc.stop(now+starts[i]+.20);
+   gain.gain.exponentialRampToValueAtTime(.24,now+starts[i]+.025);
+   gain.gain.setValueAtTime(.24,now+starts[i]+.13);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.17);
+   osc.start(now+starts[i]);osc.stop(now+starts[i]+.18);
   });
  }catch(e){console.warn("Booking alert could not play:",e);}
 }
 $("testAlert").onclick=async()=>{
  const supported=typeof navigator.vibrate==="function";
  let vibrated=false;
- if(supported){try{vibrated=navigator.vibrate([600,180,600,180,900])!==false;}catch(e){console.warn("Vibration test failed",e);}}
+ if(supported){try{vibrated=navigator.vibrate([350,150,350,150,700])!==false;}catch(e){console.warn("Vibration test failed",e);}}
  if(!beepContext){const C=window.AudioContext||window.webkitAudioContext;if(C)beepContext=new C();}
  if(beepContext&&beepContext.state==="suspended"){try{await beepContext.resume();}catch(e){}}
  await playBookingAlert();
