@@ -435,34 +435,44 @@ function renderCustomerBookingHistory(arr){
   return '<div class="historyItem"><div style="display:flex;justify-content:space-between;gap:8px"><b>Booking #'+safe(b.bookingNo||b.id.slice(0,7))+'</b><span class="pill">'+safe(b.status||'Pending')+'</span></div><div>'+safe(b.pickup)+' → '+safe(b.drop)+'</div><div>'+safe(b.vehicleType)+' • '+safe(b.distance)+' km • <b>'+rupees(total)+'</b></div><div class="muted">Receiver: '+safe(b.receiverName||'—')+' • '+safe(b.receiverPhone||'—')+'</div>'+driverSummary+'<div style="margin-top:7px"><b>Payment: '+safe(paymentLabel)+'</b></div><div class="grid" style="margin-top:7px"><div style="background:#eaf8f1;border-radius:9px;padding:9px"><div class="hint">Collected Amount</div><b style="color:#087d5b">'+rupees(collected)+'</b></div><div style="background:#fff5e8;border-radius:9px;padding:9px"><div class="hint">Pending Amount*</div><b style="color:#9a5a08">'+rupees(remaining)+'</b></div></div><div class="hint">Payment Mode: '+safe(b.paymentMode||'Not set')+'</div>'+verifyNote+cancelAction+'</div>';
  }).join('')+'<div class="hint" style="margin-top:8px">* Pending Amount सिस्टम में दर्ज रिकॉर्ड के अनुसार है।</div>';
 }
+async function sendCustomerOtp(p){
+ try{
+  showMsg('loginMsg','सुरक्षा जाँच पूरी हुई। OTP भेजा जा रहा है…','ok');
+  confirmationResult=await auth.signInWithPhoneNumber('+91'+p,recaptcha);
+  $('otpArea').style.display='block';
+  $('sendOtp').disabled=false;
+  showMsg('loginMsg','OTP SMS भेज दिया गया है।','ok');
+ }catch(e){
+  console.error('Customer OTP send error:',e);
+  const m=e.code==='auth/unauthorized-domain'?'Firebase Authentication में GitHub Pages domain authorize नहीं है।':
+   e.code==='auth/invalid-phone-number'?'मोबाइल नंबर सही नहीं है।':
+   e.code==='auth/too-many-requests'?'बहुत बार कोशिश हुई है। कुछ समय बाद फिर कोशिश करें।':
+   e.code==='auth/billing-not-enabled'?'Firebase Phone Authentication के लिए Billing सेटअप चाहिए।':
+   (e.message||'OTP भेजने में समस्या हुई।');
+  showMsg('loginMsg','OTP नहीं भेजा जा सका: '+m,'err');
+  $('sendOtp').disabled=false;
+  try{if(recaptcha){await recaptcha.clear();recaptcha=null;}}catch(_){}
+ }
+}
 $('sendOtp').addEventListener('click',async()=>{
  hideMsg('loginMsg');
  const p=phone10($('phone').value);
- if(!/^[6-9]\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}
+ if(!/^[6-9]\\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}
+ if(!window.firebase||!firebase.auth||!auth){showMsg('loginMsg','Firebase लोड नहीं हुआ। Internet जाँचकर पेज Refresh करें।','err');return;}
  try{
   $('sendOtp').disabled=true;
-  if(!window.firebase||!firebase.auth){throw new Error('Firebase Auth load नहीं हुआ। Internet connection जाँचकर पेज Refresh करें।');}
-  if(!auth){throw new Error('Firebase शुरू नहीं हुआ। पेज Refresh करके फिर कोशिश करें।');}
-  showMsg('loginMsg','पहले नीचे सुरक्षा जाँच (reCAPTCHA) पूरी करें, फिर OTP भेजें।','ok');
-  if(!recaptcha){
-   recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{
-    size:'normal',
-    callback:()=>{showMsg('loginMsg','सुरक्षा जाँच पूरी हुई। अब OTP भेजा जा रहा है…','ok');},
-    'expired-callback':()=>{showMsg('loginMsg','सुरक्षा जाँच समाप्त हो गई। Checkbox फिर से चुनें।','err');$('sendOtp').disabled=false;}
-   });
-  }
+  if(recaptcha){try{await recaptcha.clear();}catch(_){}recaptcha=null;}
+  showMsg('loginMsg','नीचे reCAPTCHA सुरक्षा जाँच पूरी करें। जाँच पूरी होते ही OTP भेजा जाएगा।','ok');
+  recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{
+   size:'normal',
+   callback:()=>{sendCustomerOtp(p);},
+   'expired-callback':()=>{$('sendOtp').disabled=false;showMsg('loginMsg','सुरक्षा जाँच समाप्त हो गई। Checkbox फिर से चुनें।','err');}
+  });
   await recaptcha.render();
-  confirmationResult=await auth.signInWithPhoneNumber('+91'+p,recaptcha);
-  $('otpArea').style.display='block';
-  showMsg('loginMsg','OTP SMS भेज दिया गया है।','ok');
+  $('sendOtp').disabled=false;
  }catch(e){
-  console.error('Customer OTP error:',e);
-  let m=e.code==='auth/unauthorized-domain'?'Firebase Authentication में GitHub Pages domain authorize नहीं है।':
-   e.code==='auth/invalid-phone-number'?'मोबाइल नंबर सही नहीं है।':
-   e.code==='auth/too-many-requests'?'बहुत बार कोशिश हुई है। कुछ समय बाद फिर कोशिश करें।':
-   e.code==='auth/billing-not-enabled'?'Firebase Phone Authentication के लिए Billing सेटअप चाहिए.':
-   (e.message||'OTP भेजने में समस्या हुई।');
-  showMsg('loginMsg','OTP नहीं भेजा जा सका: '+m,'err');
+  console.error('Customer reCAPTCHA setup error:',e);
+  showMsg('loginMsg','सुरक्षा जाँच शुरू नहीं हुई: '+(e.message||'पेज Refresh करके फिर कोशिश करें।'),'err');
   $('sendOtp').disabled=false;
   try{if(recaptcha){await recaptcha.clear();recaptcha=null;}}catch(_){}
  }
