@@ -457,7 +457,7 @@ async function sendCustomerOtp(p){
 $('sendOtp').addEventListener('click',async()=>{
  hideMsg('loginMsg');
  const p=phone10($('phone').value);
- if(!/^[6-9]\\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}
+ if(!/^[6-9]\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}
  if(!window.firebase||!firebase.auth||!auth){showMsg('loginMsg','Firebase लोड नहीं हुआ। Internet जाँचकर पेज Refresh करें।','err');return;}
  try{
   $('sendOtp').disabled=true;
