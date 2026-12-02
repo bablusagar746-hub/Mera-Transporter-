@@ -242,15 +242,15 @@ async function playBookingAlert(){
   if(beepContext.state==="suspended")await beepContext.resume();
   if(beepContext.state!=="running")return;
   const now=beepContext.currentTime;
-  const notes=[784,988,1175,988,784,659,784];
-  const starts=[0,.22,.44,.82,1.04,1.26,1.62];
+  const notes=[880,1175,880,1175,988,1318,988,1318];
+  const starts=[0,.22,.55,.77,1.10,1.32,1.65,1.87];
   notes.forEach((hz,i)=>{
    const osc=beepContext.createOscillator(),gain=beepContext.createGain();
-   osc.type="triangle";osc.frequency.setValueAtTime(hz,now+starts[i]);
+   osc.type="square";osc.frequency.setValueAtTime(hz,now+starts[i]);
    osc.connect(gain);gain.connect(beepContext.destination);
    gain.gain.setValueAtTime(.0001,now+starts[i]);
-   gain.gain.exponentialRampToValueAtTime(.72,now+starts[i]+.025);
-   gain.gain.setValueAtTime(.72,now+starts[i]+.13);
+   gain.gain.exponentialRampToValueAtTime(.42,now+starts[i]+.018);
+   gain.gain.setValueAtTime(.42,now+starts[i]+.14);
    gain.gain.exponentialRampToValueAtTime(.0001,now+starts[i]+.19);
    osc.start(now+starts[i]);osc.stop(now+starts[i]+.20);
   });
