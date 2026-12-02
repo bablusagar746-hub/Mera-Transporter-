@@ -75,7 +75,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 </section>
 
 <section id="page-home">
-<div class="card online-card"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Driver Status</h2><p class="note" id="onlineStatusText" style="margin:6px 0 0">आप अभी Offline हैं। Booking नहीं आएँगी।</p></div><button id="onlineToggle" class="secondary fixed" type="button">OFFLINE</button></div><button id="testAlert" class="full secondary" type="button">🔔 Ring & Vibration Test</button><p id="alertTestMsg" class="small">फोन की आवाज़ और vibration जाँचने के लिए दबाएँ।</p></div>
+<div class="card online-card"><div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Driver Status</h2><p class="note" id="onlineStatusText" style="margin:6px 0 0">आप अभी Offline हैं। Booking नहीं आएँगी।</p></div><button id="onlineToggle" class="secondary fixed" type="button">OFFLINE</button></div></div>
 <div class="grid">
 <div class="stat"><span>आज पूरी हुई Trips</span><b id="completedTrips">0</b></div>
 <div class="stat"><span>आज Cancel हुई Trips</span><b id="cancelledTrips">0</b></div>
@@ -102,7 +102,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <section id="page-jobs" class="hidden">
 <p id="bookingAlert" class="note"></p>
 <div class="card"><div class="row"><h2 style="margin:0">Bookings</h2><button class="secondary fixed" id="refreshJobs">Refresh</button></div>
-<div class="tabs"><button class="active" data-filter="available">नई Bookings</button><button data-filter="mine">मेरी Bookings</button></div>
+<div class="tabs"><button class="active" data-filter="available">नई Bookings</button><button data-filter="completed">Complete Booking</button><button data-filter="cancelled">Cancel Booking</button></div>
 <div id="bookingList"><div class="empty">Bookings लोड हो रही हैं…</div></div>
 </div>
 </section>
@@ -260,15 +260,6 @@ async function playBookingAlert(){
   });
  }catch(e){console.warn("Booking alert could not play:",e);}
 }
-$("testAlert").onclick=async()=>{
- const supported=typeof navigator.vibrate==="function";
- let vibrated=false;
- if(supported){try{vibrated=navigator.vibrate([300,150,300,150,300,150,300,150,300,150,700])!==false;}catch(e){console.warn("Vibration test failed",e);}}
- if(!beepContext){const C=window.AudioContext||window.webkitAudioContext;if(C)beepContext=new C();}
- if(beepContext&&beepContext.state==="suspended"){try{await beepContext.resume();}catch(e){}}
- await playBookingAlert();
- $("alertTestMsg").textContent=supported?(vibrated?"Ring और vibration test भेज दिया। अगर vibration महसूस नहीं हुई तो फोन की Vibration setting/Browser restriction जाँचें।":"फोन/browser ने vibration request स्वीकार नहीं की।"):"इस browser में vibration API उपलब्ध नहीं है।";
-};
 function stopAvailableListener(){if(availableUnsubscribe){availableUnsubscribe();availableUnsubscribe=null;}if(ownBookingsUnsubscribe){ownBookingsUnsubscribe();ownBookingsUnsubscribe=null;}knownAvailableIds.clear();}
 function startAvailableListener(){stopAvailableListener();if(!auth.currentUser||driver.online!==true)return;const uid=auth.currentUser.uid;ownBookingsUnsubscribe=onSnapshot(query(collection(db,"bookings"),where("driverUid","==",uid)),snap=>{const updated=snap.docs.map(x=>({id:x.id,...x.data()}));const cancelled=updated.filter(x=>x.status==="Cancelled");allBookings=[...allBookings.filter(x=>x.driverUid!==uid),...updated];if(cancelled.length){const cancelledOffer=cancelled.find(x=>currentOffer?.id===x.id);if(cancelledOffer){currentOffer=null;stopOfferRing();}const active=allBookings.some(x=>x.driverUid===uid&&ACTIVE_TRIP_STATUSES.includes(x.status));if(!active){showPage("home");message("bookingAlert",((cancelledOffer?.cancelledBy||cancelled[0].cancelledBy)==="admin"?"Admin ने Booking Cancel की: ":"Customer ने Booking Cancel की: ")+(cancelledOffer?.cancellationReason||cancelled[0].cancellationReason||"कारण अपडेट"),"error");}}renderBookings();renderActiveTrip();},e=>message("bookingAlert","अपनी Booking का अपडेट नहीं मिला: "+e.message,"error"));const q=query(collection(db,"bookings"),where("status","==","Available"));let first=true;availableUnsubscribe=onSnapshot(q,snap=>{const u=auth.currentUser;if(!u||driver.online!==true)return;const own=allBookings.filter(b=>b.driverUid===u.uid),active=own.find(b=>ACTIVE_TRIP_STATUSES.includes(b.status));const available=snap.docs.map(s=>({id:s.id,...s.data()})).filter(b=>!own.some(o=>o.id===b.id));allBookings=[...own];$("availableCount").textContent=active?0:available.length;renderBookings();if(active){currentOffer=null;stopOfferRing();showPage("trip");first=false;return;}if(currentOffer&&!available.some(b=>b.id===currentOffer.id)){currentOffer=null;stopOfferRing();message("bookingAlert","Customer ने Booking Cancel कर दी है।","error");showPage("home");}if(available.length){const sorted=available.sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));const next=sorted[0];if(!currentOffer||currentOffer.id!==next.id){currentOffer=next;renderOffer();showPage("offer");startOfferRing();}}else if(currentOffer){currentOffer=null;stopOfferRing();showPage("home");}first=false;},e=>message("bookingAlert","Live Booking अपडेट नहीं हो रही: "+e.message,"error"));}
 $("onlineToggle").onclick=async()=>{try{if(!beepContext){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx)beepContext=new AudioCtx();}if(beepContext&&beepContext.state==="suspended")await beepContext.resume();const u=auth.currentUser;if(!u)throw Error("पहले Login करें");const next=driver.online!==true;if(next){if(String(driver.status||"pending").toLowerCase()!=="approved")throw Error("पहले Admin से Driver Profile Approval करवाएँ");if(!driver.vehicleNo||!driver.vehicleType)throw Error("पहले Vehicle Details सेव करें");}await setDoc(doc(db,"drivers",u.uid),{online:next,onlineUpdatedAt:serverTimestamp()},{merge:true});driver.online=next;updateOnlineUI();await logDriverActivity(next?"online":"offline",{vehicleNo:driver.vehicleNo||"",vehicleType:driver.vehicleType||""});if(next){startDriverLocationWatch();startAvailableListener();await loadData();}else{stopDriverLocationWatch();await setDoc(doc(db,"driverLocations",u.uid),{driverUid:u.uid,driverName:driver.name||"Driver",driverPhone:u.phoneNumber||driver.phone||"",vehicleNo:driver.vehicleNo||"",vehicleType:driver.vehicleType||"",online:false,updatedAt:serverTimestamp()},{merge:true});stopAvailableListener();allBookings=allBookings.filter(b=>b.driverUid===u.uid);renderBookings();$("availableCount").textContent="0";message("bookingAlert","आप Offline हैं। नई Bookings और Live Location बंद कर दी गई हैं।","");}}catch(e){message("bookingAlert",e.message,"error");}};
@@ -281,8 +272,8 @@ function currentDriverTrip(){return allBookings.find(b=>b.driverUid===auth.curre
 function renderBookings(){
  const box=$("bookingList");if(!box)return;box.innerHTML="";
  const u=auth.currentUser;
- const items=allBookings.filter(b=>filter==="available"?b.status==="Available":b.driverUid===u?.uid);
- if(!items.length){box.innerHTML=filter==="available"?'<div class="empty">अभी कोई नई Booking नहीं है। Online रहें, नई Booking आने पर notification बजेगा।</div>':'<div class="empty">अभी आपकी कोई Booking नहीं है।</div>';return;}
+ const items=allBookings.filter(b=>{if(filter==="available")return b.status==="Available";if(b.driverUid!==u?.uid)return false;if(filter==="completed")return b.status==="Completed";if(filter==="cancelled")return ["Cancelled","Canceled","Rejected"].includes(String(b.status||""));return false;});
+ if(!items.length){const emptyText=filter==="available"?"अभी कोई नई Booking नहीं है। Online रहें, नई Booking आने पर notification बजेगा।":filter==="completed"?"अभी कोई Complete Booking नहीं है।":"अभी कोई Cancel Booking नहीं है।";box.innerHTML='<div class="empty">'+emptyText+'</div>';return;}
  items.forEach(b=>{
   const own=b.driverUid===u?.uid;
   const terminal=["Completed","Cancelled","Canceled","Rejected"].includes(String(b.status||""));
