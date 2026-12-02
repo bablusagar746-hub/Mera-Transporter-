@@ -293,6 +293,7 @@ function renderBookings(){
   const p=document.createElement("p");p.textContent=safe(b.customerName,"Customer")+" · "+safe(b.vehicle||b.vehicleType)+" · "+safe(b.distance,"?")+" km · Fare "+money(b.fare);el.append(p);
   if(!terminal){const loc=document.createElement("p");loc.className="muted";loc.textContent="Pickup: "+safe(b.pickupAddress||b.pickup)+" → Drop: "+safe(b.drop);el.append(loc);}
   const pay=document.createElement("p");pay.className="small";pay.textContent="Payment: "+safe(b.paymentMode||b.paymentType,"Not specified");el.append(pay);
+  if(terminal&&["Cancelled","Canceled"].includes(String(b.status||""))){const cancelNote=document.createElement("p");cancelNote.className="note error";cancelNote.textContent="✖ Booking Cancel हो गई है। कारण: "+safe(b.cancellationReason,"कारण उपलब्ध नहीं");el.append(cancelNote);}
   const actions=document.createElement("div");actions.className="actions";
   if(!own&&b.status==="Available")actions.append(btn("Accept Booking",()=>acceptBooking(b.id),"green"));
   if(own&&!terminal){
