@@ -94,7 +94,7 @@ textarea{min-height:78px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f",measurementId:"G-45GVXXDK1Q"};
-let auth,db,recaptcha,confirmationResult,currentUser,vehicleType='EV Loader',myBookingUnsub=null,customerProfileName='';let trackingBookingId=localStorage.getItem('mtTrackingBookingId')||'',trackingMap=null,driverMarker=null,pickupMarker=null,driverRouteLine=null,trackingLocUnsub=null,etaRequest=0;
+let auth,db,recaptcha,confirmationResult,currentUser,vehicleType='EV Loader',myBookingUnsub=null,customerProfileName='';let trackingBookingId=localStorage.getItem('mtTrackingBookingId')||'',trackingMap=null,driverMarker=null,pickupMarker=null,dropMarker=null,driverRouteLine=null,trackingLocUnsub=null,etaRequest=0;
 const $=id=>document.getElementById(id);const phone10=v=>String(v||'').replace(/\D/g,'').slice(-10);const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const rupees=v=>'₹'+(Number(v)||0).toLocaleString('en-IN');
 function showMsg(id,msg,type='ok'){const e=$(id);e.textContent=msg;e.className='notice '+(type==='err'?'err':'ok');}
 function hideMsg(id){$(id).className='notice';}
@@ -322,7 +322,9 @@ function ensureTrackingMap(b){
  if(!window.L||!$('driverMap'))return;
  if(!trackingMap){trackingMap=L.map('driverMap').setView([Number(b.pickupLat)||28.4,Number(b.pickupLon)||77.3],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(trackingMap);}
  setTimeout(()=>trackingMap.invalidateSize(),150);
- const target=trackingTarget(b);if(Number.isFinite(target.lat)&&Number.isFinite(target.lon)){const p=[target.lat,target.lon];if(!pickupMarker)pickupMarker=L.marker(p).addTo(trackingMap).bindPopup(target.label);else{pickupMarker.setLatLng(p);pickupMarker.setPopupContent(target.label);}}
+ const pLat=Number(b.pickupLat),pLon=Number(b.pickupLon),dLat=Number(b.dropLat),dLon=Number(b.dropLon);
+ if(Number.isFinite(pLat)&&Number.isFinite(pLon)){if(!pickupMarker)pickupMarker=L.marker([pLat,pLon]).addTo(trackingMap).bindPopup('📍 Pickup Location');else pickupMarker.setLatLng([pLat,pLon]);}
+ if(Number.isFinite(dLat)&&Number.isFinite(dLon)){if(!dropMarker)dropMarker=L.marker([dLat,dLon]).addTo(trackingMap).bindPopup('📍 Receiver / Drop Location');else dropMarker.setLatLng([dLat,dLon]);}
 }
 function trackingTarget(b){
  const delivery=['Picked Up','In Progress','Started','In Transit','Reached Receiver','Completed'].includes(b.status);
@@ -336,10 +338,8 @@ async function updateTrackingLocation(b,loc){
  const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+heading+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
  if(b.status==='Completed'&&Number.isFinite(target.lat)&&Number.isFinite(target.lon)){
   const destination=[target.lat,target.lon];
-  // Replace the blue destination pin itself with the truck icon so the customer sees one clear final location.
-  if(pickupMarker){pickupMarker.setLatLng(destination).setIcon(vehicleIcon).setPopupContent('✓ Truck Receiver के स्थान पर पहुँच गया');}
-  else pickupMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1400}).addTo(trackingMap).bindPopup('✓ Truck Receiver के स्थान पर पहुँच गया');
-  if(driverMarker){trackingMap.removeLayer(driverMarker);driverMarker=null;}
+  if(!driverMarker)driverMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1400}).addTo(trackingMap).bindPopup('✓ Truck Receiver के स्थान पर पहुँच गया');
+  else driverMarker.setLatLng(destination).setIcon(vehicleIcon);
   if(driverRouteLine){trackingMap.removeLayer(driverRouteLine);driverRouteLine=null;}
   trackingMap.setView(destination,15);
   $('trackEta').textContent='✓ Delivery पूरी हो गई है।';
@@ -347,7 +347,9 @@ async function updateTrackingLocation(b,loc){
  }
  if(!loc||typeof loc.latitude!=='number'||typeof loc.longitude!=='number'){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
  const here=[loc.latitude,loc.longitude];
- if(b.status==='Reached Receiver'){$('trackEta').textContent='📍 Driver Receiver के पते पर पहुँच गया है।';return;}
+ if(!driverMarker)driverMarker=L.marker(here,{icon:vehicleIcon,zIndexOffset:1200}).addTo(trackingMap).bindPopup('🚚 Driver की Live Location');
+ else driverMarker.setLatLng(here).setIcon(vehicleIcon);
+ if(b.status==='Reached Receiver'){$('trackEta').textContent='📍 Driver Receiver के पते पर पहुँच गया है।';trackingMap.setView(here,15);return;}
  const seq=++etaRequest;
  try{if(!Number.isFinite(target.lat)||!Number.isFinite(target.lon))throw Error('Destination coordinates missing');const url='https://router.project-osrm.org/route/v1/driving/'+loc.longitude+','+loc.latitude+';'+target.lon+','+target.lat+'?overview=full&geometries=geojson';const res=await fetch(url);const data=await res.json();if(seq!==etaRequest)return;if(data.code!=='Ok'||!data.routes?.length)throw Error('Route unavailable');const route=data.routes[0];const coords=route.geometry.coordinates.map(x=>[x[1],x[0]]);if(driverRouteLine)driverRouteLine.setLatLngs(coords);else driverRouteLine=L.polyline(coords,{color:'#0878df',weight:5,opacity:.8}).addTo(trackingMap);trackingMap.fitBounds(L.latLngBounds([here,[target.lat,target.lon]]).pad(.2));const mins=Math.max(1,Math.round(route.duration/60));$('trackEta').textContent=target.delivery?'⏱️ Driver लगभग '+mins+' मिनट में Receiver के पते पर पहुँच सकता है • '+(route.distance/1000).toFixed(1)+' km बाकी':'⏱️ Driver लगभग '+mins+' मिनट में Pickup पर पहुँच सकता है • '+(route.distance/1000).toFixed(1)+' km बाकी';}
  catch(e){$('trackEta').textContent='Driver की Live Location दिख रही है। अनुमानित समय अभी उपलब्ध नहीं है।';}
