@@ -128,11 +128,21 @@ service cloud.firestore {
 
         (signedIn() &&
           resource.data.customerUid == request.auth.uid &&
-          resource.data.status == 'Available' &&
+          resource.data.status in ['Available', 'Assigned', 'Accepted'] &&
           request.resource.data.status == 'Cancelled' &&
           request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'cancelledAt', 'cancelledBy']) &&
-          request.resource.data.cancelledBy == 'customer'
+            .hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancellationReason']) &&
+          request.resource.data.cancelledBy == 'customer' &&
+          (
+            (resource.data.status == 'Available' &&
+              request.resource.data.cancellationReason == 'Before driver acceptance') ||
+            (resource.data.status in ['Assigned', 'Accepted'] &&
+              request.resource.data.cancellationReason in [
+                'Wrong address', 'Change mind', 'Booking by mistake',
+                'सामान Overloaded है', 'अब जरूरत नहीं है',
+                'Driver बहुत देर से आ रहा है', 'दूसरा वाहन मिल गया', 'अन्य'
+              ])
+          )
         ) ||
 
         (isRider() &&
