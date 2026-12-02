@@ -298,7 +298,7 @@ function startMyBookings(user){
   if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit'].includes(x.status)).map(x=>x.driverUid));
   Object.keys(customerLocationUnsubs).forEach(uid=>{if(!activeDriverIds.has(uid)){customerLocationUnsubs[uid]();delete customerLocationUnsubs[uid];}});
   activeDriverIds.forEach(uid=>{if(!customerLocationUnsubs[uid])customerLocationUnsubs[uid]=db.collection('driverLocations').doc(uid).onSnapshot(loc=>{window.customerDriverLocations=window.customerDriverLocations||{};window.customerDriverLocations[uid]=loc.exists?loc.data():null;renderCustomerBookingHistory(arr);},err=>console.warn('Driver location unavailable:',err.message));});
-  renderCustomerBookingHistory(arr);
+  renderCustomerBookingHistory(arr);if(trackingBookingId){const tracked=arr.find(x=>x.id===trackingBookingId);if(tracked)renderTracking(tracked);}
  },e=>{$('myBookings').textContent='Bookings load nahi hui: '+e.message;});
 }
 function openTracking(id){trackingBookingId=id;localStorage.setItem('mtTrackingBookingId',id);showCustomerView('tracking');db.collection('bookings').doc(id).get().then(s=>{if(s.exists)renderTracking({id:s.id,...s.data()});});}
