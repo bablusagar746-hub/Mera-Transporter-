@@ -251,6 +251,9 @@ $('distance').addEventListener('input',calculateFare);
 function openCustomerMenu(){ $('sideDrawer').classList.add('open');$('drawerShade').classList.add('open'); }
 function closeCustomerMenu(){ $('sideDrawer').classList.remove('open');$('drawerShade').classList.remove('open'); }
 function showCustomerView(view){
+ const allowedViews=['booking','history','profile','tracking'];
+ if(!allowedViews.includes(view))view='booking';
+ localStorage.setItem('mtCustomerView',view);
  const history=view==='history',profile=view==='profile',tracking=view==='tracking';
  $('bookingForm').classList.toggle('hidden',history||profile||tracking);
  $('historySection').classList.toggle('hidden',!history);$('trackingSection').classList.toggle('hidden',!tracking);
@@ -276,7 +279,10 @@ async function showApp(user){
  try{const snap=await db.collection('customerProfiles').doc(user.uid).get();if(snap.exists&&snap.data().name)customerProfileName=snap.data().name;}catch(e){console.warn('Customer profile read fallback:',e.message);}
  localStorage.setItem('mtCustomerName_'+user.uid,customerProfileName);
  $('profileName').value=customerProfileName;if($('welcome'))$('welcome').textContent='Customer Account';
- startMyBookings(user);calculateFare();showCustomerView('booking');
+ startMyBookings(user);calculateFare();
+ const savedView=localStorage.getItem('mtCustomerView');
+ const resumeView=['booking','history','profile','tracking'].includes(savedView)?savedView:(trackingBookingId?'tracking':'booking');
+ showCustomerView(resumeView);
 }
 $('saveProfile').addEventListener('click',async()=>{
  const name=$('profileName').value.trim();if(name.length<2){showMsg('profileMsg','कृपया अपना पूरा नाम लिखें।','err');return;}
