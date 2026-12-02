@@ -149,12 +149,18 @@ service cloud.firestore {
           (
             (
               resource.data.status in ['Assigned', 'Accepted'] &&
-              request.resource.data.status == 'In Progress' &&
+              request.resource.data.status in ['Pickup Reached', 'In Progress'] &&
               request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['status', 'updatedAt'])
+                .hasOnly(['status', 'updatedAt', 'pickupReachedAt'])
             ) ||
             (
-              resource.data.status in ['In Progress', 'Started'] &&
+              resource.data.status == 'Pickup Reached' &&
+              request.resource.data.status == 'Picked Up' &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt', 'pickedUpAt'])
+            ) ||
+            (
+              resource.data.status in ['Picked Up', 'In Progress', 'Started', 'In Transit'] &&
               request.resource.data.status == 'Completed' &&
               request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly([
