@@ -303,7 +303,7 @@ function startMyBookings(user){
  $('myBookings').textContent='Bookings load हो रही हैं…';
  myBookingUnsub=db.collection('bookings').where('customerUid','==',user.uid).onSnapshot(s=>{
   const arr=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));
-  if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit'].includes(x.status)).map(x=>x.driverUid));
+  if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status)).map(x=>x.driverUid));
   Object.keys(customerLocationUnsubs).forEach(uid=>{if(!activeDriverIds.has(uid)){customerLocationUnsubs[uid]();delete customerLocationUnsubs[uid];}});
   activeDriverIds.forEach(uid=>{if(!customerLocationUnsubs[uid])customerLocationUnsubs[uid]=db.collection('driverLocations').doc(uid).onSnapshot(loc=>{window.customerDriverLocations=window.customerDriverLocations||{};window.customerDriverLocations[uid]=loc.exists?loc.data():null;renderCustomerBookingHistory(arr);},err=>console.warn('Driver location unavailable:',err.message));});
   renderCustomerBookingHistory(arr);
@@ -325,7 +325,7 @@ function ensureTrackingMap(b){
  const target=trackingTarget(b);if(Number.isFinite(target.lat)&&Number.isFinite(target.lon)){const p=[target.lat,target.lon];if(!pickupMarker)pickupMarker=L.marker(p).addTo(trackingMap).bindPopup(target.label);else{pickupMarker.setLatLng(p);pickupMarker.setPopupContent(target.label);}}
 }
 function trackingTarget(b){
- const delivery=['Picked Up','In Progress','Started','In Transit','Completed'].includes(b.status);
+ const delivery=['Picked Up','In Progress','Started','In Transit','Reached Receiver','Completed'].includes(b.status);
  const lat=delivery?b.dropLat:b.pickupLat,lon=delivery?b.dropLon:b.pickupLon;
  return {delivery,lat:Number(lat),lon:Number(lon),label:delivery?'Receiver / Drop Location':'Pickup Location'};
 }
@@ -343,7 +343,7 @@ async function updateTrackingLocation(b,loc){
  catch(e){$('trackEta').textContent='Driver की Live Location दिख रही है। अनुमानित समय अभी उपलब्ध नहीं है।';}
 }
 function renderTracking(b){
- const active=['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Completed'].includes(b.status);
+ const active=['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver','Completed'].includes(b.status);
  const statusMessages={
   Available:'⏳ आपके लिए Driver खोजा जा रहा है…',
   Assigned:'✓ Driver ने आपकी Booking स्वीकार कर ली',
@@ -353,6 +353,7 @@ function renderTracking(b){
   'In Progress':'🚚 आपकी Delivery शुरू हो गई है',
   Started:'🚚 आपकी Delivery शुरू हो गई है',
   'In Transit':'🚚 आपका सामान रास्ते में है',
+  'Reached Receiver':'📍 Driver Receiver के पते पर पहुँच गया है। किराया: '+rupees(Number(b.customerAmount??b.fare)||0)+' • Driver से भुगतान करें',
   Completed:'✓ आपकी Delivery पूरी हो गई है',
   Cancelled:'Booking रद्द कर दी गई है'
  };
@@ -375,7 +376,7 @@ function renderCustomerBookingHistory(arr){
   if(b.paymentStatus==='collected')remaining=0;
   const paymentLabel=b.paymentStatus==='collected'?'Collected':b.paymentStatus==='partial'?'Partially Collected':b.paymentStatus==='online_pending_verification'?'Online verification pending':b.paymentStatus==='pending'?'Payment pending':hasPaymentRecord?'Payment status: '+String(b.paymentStatus):'पुरानी booking — payment record नहीं मिला';
   const verifyNote=!hasPaymentRecord?'<div class="hint">इस booking का payment record सिस्टम में उपलब्ध नहीं है।</div>':'';
-  const activeDriver=!!b.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit'].includes(b.status);
+  const activeDriver=!!b.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(b.status);
   const loc=(window.customerDriverLocations||{})[b.driverUid]||{};
   const liveLocation=activeDriver&&typeof loc.latitude==='number'&&typeof loc.longitude==='number'?'<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+loc.latitude+','+loc.longitude+'">📍 Driver की Live Location देखें</a>':'';
   const driverSummary=activeDriver?'<div style="margin-top:10px;padding:11px;border:1px solid #cfe1ef;border-radius:11px;background:#f4f9fd"><b>🚚 Driver Details</b><div>नाम: '+safe(b.driverName||'Driver')+'</div><div>मोबाइल: '+(b.driverPhone?'<a href="tel:'+safe(b.driverPhone)+'">📞 '+safe(b.driverPhone)+' कॉल करें</a>':'नंबर अपडेट हो रहा है')+'</div><div>गाड़ी: '+safe(b.driverVehicleType||b.vehicleType||'—')+' • '+safe(b.driverVehicleNo||'नंबर अपडेट हो रहा है')+'</div>'+liveLocation+'</div>':'';
