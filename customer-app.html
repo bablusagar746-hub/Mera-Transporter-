@@ -435,7 +435,38 @@ function renderCustomerBookingHistory(arr){
   return '<div class="historyItem"><div style="display:flex;justify-content:space-between;gap:8px"><b>Booking #'+safe(b.bookingNo||b.id.slice(0,7))+'</b><span class="pill">'+safe(b.status||'Pending')+'</span></div><div>'+safe(b.pickup)+' → '+safe(b.drop)+'</div><div>'+safe(b.vehicleType)+' • '+safe(b.distance)+' km • <b>'+rupees(total)+'</b></div><div class="muted">Receiver: '+safe(b.receiverName||'—')+' • '+safe(b.receiverPhone||'—')+'</div>'+driverSummary+'<div style="margin-top:7px"><b>Payment: '+safe(paymentLabel)+'</b></div><div class="grid" style="margin-top:7px"><div style="background:#eaf8f1;border-radius:9px;padding:9px"><div class="hint">Collected Amount</div><b style="color:#087d5b">'+rupees(collected)+'</b></div><div style="background:#fff5e8;border-radius:9px;padding:9px"><div class="hint">Pending Amount*</div><b style="color:#9a5a08">'+rupees(remaining)+'</b></div></div><div class="hint">Payment Mode: '+safe(b.paymentMode||'Not set')+'</div>'+verifyNote+cancelAction+'</div>';
  }).join('')+'<div class="hint" style="margin-top:8px">* Pending Amount सिस्टम में दर्ज रिकॉर्ड के अनुसार है।</div>';
 }
-$('sendOtp').addEventListener('click',async()=>{hideMsg('loginMsg');const p=phone10($('phone').value);if(!/^[6-9]\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}try{$('sendOtp').disabled=true;showMsg('loginMsg','OTP भेजने से पहले सुरक्षा जाँच हो रही है…','ok');if(!recaptcha)recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{size:'invisible',callback:()=>{showMsg('loginMsg','सुरक्षा जाँच पूरी हुई। OTP भेजा जा रहा है…','ok');},'expired-callback':()=>{showMsg('loginMsg','सुरक्षा जाँच समाप्त हो गई। फिर से OTP भेजें।','err');$('sendOtp').disabled=false;}});await recaptcha.render();confirmationResult=await auth.signInWithPhoneNumber('+91'+p,recaptcha);$('otpArea').style.display='block';showMsg('loginMsg','OTP SMS भेज दिया गया है।','ok');}catch(e){console.error('Customer OTP error:',e);let m=e.code==='auth/unauthorized-domain'?'Firebase Authentication में GitHub Pages domain authorize नहीं है।':e.code==='auth/invalid-phone-number'?'मोबाइल नंबर सही नहीं है।':e.code==='auth/too-many-requests'?'बहुत बार कोशिश हुई है। कुछ समय बाद फिर कोशिश करें।':e.code==='auth/billing-not-enabled'?'Firebase Phone Authentication के लिए Billing सेटअप चाहिए।':(e.message||'OTP भेजने में समस्या हुई।');showMsg('loginMsg','OTP नहीं भेजा जा सका: '+m,'err');$('sendOtp').disabled=false;try{if(recaptcha){await recaptcha.clear();recaptcha=null;}}catch(_){}}});
+$('sendOtp').addEventListener('click',async()=>{
+ hideMsg('loginMsg');
+ const p=phone10($('phone').value);
+ if(!/^[6-9]\d{9}$/.test(p)){showMsg('loginMsg','Sahi 10 digit Indian mobile number daalein.','err');return;}
+ try{
+  $('sendOtp').disabled=true;
+  if(!window.firebase||!firebase.auth){throw new Error('Firebase Auth load नहीं हुआ। Internet connection जाँचकर पेज Refresh करें।');}
+  if(!auth){throw new Error('Firebase शुरू नहीं हुआ। पेज Refresh करके फिर कोशिश करें।');}
+  showMsg('loginMsg','पहले नीचे सुरक्षा जाँच (reCAPTCHA) पूरी करें, फिर OTP भेजें।','ok');
+  if(!recaptcha){
+   recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{
+    size:'normal',
+    callback:()=>{showMsg('loginMsg','सुरक्षा जाँच पूरी हुई। अब OTP भेजा जा रहा है…','ok');},
+    'expired-callback':()=>{showMsg('loginMsg','सुरक्षा जाँच समाप्त हो गई। Checkbox फिर से चुनें।','err');$('sendOtp').disabled=false;}
+   });
+  }
+  await recaptcha.render();
+  confirmationResult=await auth.signInWithPhoneNumber('+91'+p,recaptcha);
+  $('otpArea').style.display='block';
+  showMsg('loginMsg','OTP SMS भेज दिया गया है।','ok');
+ }catch(e){
+  console.error('Customer OTP error:',e);
+  let m=e.code==='auth/unauthorized-domain'?'Firebase Authentication में GitHub Pages domain authorize नहीं है।':
+   e.code==='auth/invalid-phone-number'?'मोबाइल नंबर सही नहीं है।':
+   e.code==='auth/too-many-requests'?'बहुत बार कोशिश हुई है। कुछ समय बाद फिर कोशिश करें।':
+   e.code==='auth/billing-not-enabled'?'Firebase Phone Authentication के लिए Billing सेटअप चाहिए.':
+   (e.message||'OTP भेजने में समस्या हुई।');
+  showMsg('loginMsg','OTP नहीं भेजा जा सका: '+m,'err');
+  $('sendOtp').disabled=false;
+  try{if(recaptcha){await recaptcha.clear();recaptcha=null;}}catch(_){}
+ }
+});
 $('verifyOtp').addEventListener('click',async()=>{const code=$('otp').value.trim();if(!/^\d{6}$/.test(code)){showMsg('loginMsg','6 digit OTP daalein.','err');return;}try{await confirmationResult.confirm(code);showMsg('loginMsg','Mobile verify ho gaya.','ok');}catch(e){showMsg('loginMsg','OTP galat ya expire ho gaya: '+e.message,'err');}});
 $('logout').addEventListener('click',()=>auth.signOut().then(closeCustomerMenu));
 $('bookingForm').addEventListener('submit',async e=>{e.preventDefault();hideMsg('bookingMsg');if(!currentUser){showMsg('bookingMsg','Pehle mobile OTP login karein.','err');return;}const name=customerProfileName.trim()||'Customer',pickup=$('pickup').value.trim(),drop=$('drop').value.trim(),receiver=$('receiverName').value.trim(),receiverPhone=phone10($('receiverPhone').value),distance=Number($('distance').value);if(!pickup||!drop||!pickupPoint||!dropPoint||!routeReady||!receiver||!/^[6-9]\d{9}$/.test(receiverPhone)||!(distance>0)){showMsg('bookingMsg','Sabhi zaroori details sahi bharein. Receiver ka 10 digit mobile bhi check karein.','err');return;}const rate=vehicleType==='EV Loader'?30:35,min=vehicleType==='EV Loader'?200:250,fare=Math.ceil(Math.max(min,distance*rate));const data={bookingNo:'MT'+Date.now().toString().slice(-8),customerName:name,customerPhone:'+91'+phone10(currentUser.phoneNumber),customerUid:currentUser.uid,pickup,drop,pickupLat:pickupPoint?Number(pickupPoint.lat):null,pickupLon:pickupPoint?Number(pickupPoint.lon):null,pickupAccuracyMeters:pickupPoint?Number(pickupPoint.accuracyMeters||0):null,pickupLocationSource:pickupPoint?String(pickupPoint.source||'address_search'):null,pickupAddressSource:pickupPoint?String(pickupPoint.addressSource||'photon_search'):null,pickupGpsCapturedAt:pickupPoint?String(pickupPoint.capturedAt||''):null,dropLat:dropPoint?Number(dropPoint.lat):null,dropLon:dropPoint?Number(dropPoint.lon):null,receiverName:receiver,receiverPhone:'+91'+receiverPhone,receiverAddress:'',vehicleType,vehicle:vehicleType,distance,goods:'',fare,customerAmount:fare,mcdTollAmount:0,mcdTollStatus:'not_included_route_cannot_confirm_toll_point',mcdTollNote:'MCD toll, if applicable at an official toll entry point, is extra and not included in app fare.',paymentMode:$('paymentMode').value,paymentStatus:'pending',collectionStatus:'pending',collectedAmount:0,remainingAmount:fare,assignedTo:null,status:'Available',createdBy:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'customer_app'};try{$('submitBooking').disabled=true;const ref=await db.collection('bookings').add(data);trackingBookingId=ref.id;localStorage.setItem('mtTrackingBookingId',ref.id);showCustomerView('tracking');$('trackStatus').textContent='⏳ Booking मिल गई! आपके लिए Driver खोजा जा रहा है…';$('trackDriver').textContent='Driver के accept करते ही उसका नाम, कॉल बटन और Live Tracking यहाँ दिखेगी।';ensureTrackingMap({...data,id:ref.id});$('bookingForm').reset();pickupPoint=null;dropPoint=null;routeReady=false;$('pickupChosen').textContent='अभी Pickup लोकेशन चुनी नहीं गई है।';$('dropChosen').textContent='अभी Drop लोकेशन चुनी नहीं गई है।';$('pickupResults').innerHTML='';$('dropResults').innerHTML='';resetRouteDisplay();chooseVehicle('EV Loader');showCustomerView('tracking');}catch(err){showMsg('bookingMsg','Booking save nahi hui: '+err.message+'. Firebase Firestore Rules mein customer ko authenticated booking create karne ki permission honi chahiye.','err');}finally{$('submitBooking').disabled=false;}});
