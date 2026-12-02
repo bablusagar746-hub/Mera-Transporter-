@@ -191,7 +191,7 @@
         </section>
 
         <section class="payment-section" id="bookingsLivePage"><div class="glass"><h2>Live Bookings</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Customer App se aane wali bookings yahan realtime dikhengi.</p><div id="liveBookingsList" class="table-wrap">Loading…</div></div></section>
-        <section class="payment-section" id="driversLivePage"><div class="glass"><h2>Driver Directory</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Driver App से जुड़े सभी Drivers की live स्थिति और जानकारी।</p><div id="liveDriversList">Loading…</div></div><div class="glass" style="margin-top:16px"><h2>Live Driver Activity</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Online/Offline, Booking Accept, Trip Status और Profile/Vehicle बदलाव की ताज़ा गतिविधियाँ।</p><div id="driverActivityList">Activity लोड हो रही है…</div></div></section>
+        <section class="payment-section" id="driversLivePage"><div class="glass"><h2>Driver Directory</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Driver App से जुड़े सभी Drivers की live स्थिति और जानकारी।</p><div id="driverStatusFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="pay-btn secondary" data-driver-filter="all">All Drivers (0)</button><button type="button" class="pay-btn success" data-driver-filter="online">Online (0)</button><button type="button" class="pay-btn secondary" data-driver-filter="offline">Offline (0)</button></div><div id="liveDriversList">Loading…</div></div><div class="glass" style="margin-top:16px"><h2>Live Driver Activity</h2><p class="text-dim" style="font-size:.8rem;margin:6px 0 14px">Online/Offline, Booking Accept, Trip Status और Profile/Vehicle बदलाव की ताज़ा गतिविधियाँ।</p><div id="driverActivityList">Activity लोड हो रही है…</div></div></section>
 
         <!-- Payment & COD management added without replacing dashboard -->
         <section class="payment-section" id="paymentsPage">
@@ -250,7 +250,7 @@
     <script>
         const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f",measurementId:"G-45GVXXDK1Q"};
         if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allDriverActivities=[];let stopBookings=null,stopPayments=null,stopDrivers=null,stopCod=null,stopDriverActivities=null;let allCodCollections=[];
+        const auth=firebase.auth(),db=firebase.firestore();let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allDriverActivities=[],driverStatusFilter='all';let stopBookings=null,stopPayments=null,stopDrivers=null,stopCod=null,stopDriverActivities=null;let allCodCollections=[];
         const $id=id=>document.getElementById(id);const safeLive=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const loginMsg=t=>{$id('adminLoginMessage').textContent=t};
         function openAdmin(){document.body.classList.add('admin-authenticated');$id('adminLoginGate').style.display='none';}
@@ -292,14 +292,31 @@
         }
         function renderLiveDrivers(){
           const pending=allLiveDrivers.filter(d=>(d.status||'pending')==='pending').length;
+          const onlineCount=allLiveDrivers.filter(d=>d.online===true).length;
+          const offlineCount=allLiveDrivers.length-onlineCount;
           const badge=$id('driversNav'); if(badge) badge.innerHTML='<i class="fas fa-users"></i> Drivers <span class="badge">'+pending+'</span>';
-          $id('liveDriversList').innerHTML=allLiveDrivers.length?allLiveDrivers.map(d=>{
+          const filters=$id('driverStatusFilters');
+          if(filters){
+            filters.querySelector('[data-driver-filter="all"]').textContent='All Drivers ('+allLiveDrivers.length+')';
+            filters.querySelector('[data-driver-filter="online"]').textContent='Online ('+onlineCount+')';
+            filters.querySelector('[data-driver-filter="offline"]').textContent='Offline ('+offlineCount+')';
+            filters.querySelectorAll('[data-driver-filter]').forEach(b=>{
+              const active=b.dataset.driverFilter===driverStatusFilter;
+              b.style.opacity=active?'1':'.68';b.style.outline=active?'2px solid #38bdf8':'none';
+            });
+          }
+          const shownDrivers=allLiveDrivers.filter(d=>driverStatusFilter==='all'||(driverStatusFilter==='online'?d.online===true:d.online!==true));
+          $id('liveDriversList').innerHTML=shownDrivers.length?shownDrivers.map(d=>{
             const status=d.status||'pending';
             const docs=d.documents||{};
             const docLinks=Object.entries(docs).filter(([k,v])=>!!v).map(([k,v])=>`<a target="_blank" rel="noopener noreferrer" href="${safeLive(v)}" style="display:inline-block;margin:4px 8px 4px 0">${safeLive(({aadhaarFront:'Aadhaar Front',aadhaarBack:'Aadhaar Back',licenseFront:'DL Front',licenseBack:'DL Back',rcFront:'RC Front'}[k]||k))}</a>`).join('');
             return `<div class="driver-card" style="display:block;margin:12px 0;padding:16px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="driver-avatar">${safeLive((d.name||'D').slice(0,2).toUpperCase())}</div><div class="driver-info" style="flex:1;min-width:180px"><div class="dname">${safeLive(d.name||'Driver')}</div><div class="droute">${safeLive(d.phone||'')} · ${safeLive(d.vehicleType||d.vehicle||'Vehicle not set')}</div><div class="droute">Vehicle No: ${safeLive(d.vehicleNo||'—')} · DL: ${safeLive(d.licenseNo||'—')} · RC: ${safeLive(d.rcNo||'—')}</div><div class="droute" style="color:${d.online===true?'#22c55e':'#94a3b8'};font-weight:700">● ${d.online===true?'ONLINE':'OFFLINE'} · Last change: ${d.onlineUpdatedAt?.toDate?d.onlineUpdatedAt.toDate().toLocaleString('en-IN'):'—'}</div></div><span class="pay-pill ${status==='approved'?'office':status==='rejected'?'pending':'driver'}">${safeLive(status.toUpperCase())}</span></div><div style="margin-top:12px">${d.photoUrl?`<a target="_blank" rel="noopener noreferrer" href="${safeLive(d.photoUrl)}">Profile Photo देखें</a>`:'<span class="text-dim">Profile photo नहीं है</span>'}<div style="margin-top:6px">${docLinks||'<span class="text-dim">Documents अभी upload नहीं हुए</span>'}</div></div>${status!=='approved'?`<button class="pay-btn success" data-driver-action="approved" data-driver-id="${safeLive(d.id)}" style="margin:12px 8px 0 0">Approve</button>`:''}${status!=='rejected'?`<button class="pay-btn secondary" data-driver-action="rejected" data-driver-id="${safeLive(d.id)}" style="margin-top:12px">Reject</button>`:''}${status==='approved'?`<button class="pay-btn secondary" data-driver-action="pending" data-driver-id="${safeLive(d.id)}" style="margin:12px 0 0 8px">Set Pending</button>`:''}</div>`;
-          }).join(''):'<div class="empty-row">Abhi koi driver register nahi hua.</div>';
+          }).join(''):'<div class="empty-row">Is filter mein abhi koi driver nahi hai.</div>';
         }
+        $id('driverStatusFilters').addEventListener('click',e=>{
+          const btn=e.target.closest('button[data-driver-filter]');if(!btn)return;
+          driverStatusFilter=btn.dataset.driverFilter;renderLiveDrivers();
+        });
         $id('liveDriversList').addEventListener('click',async e=>{
           const btn=e.target.closest('button[data-driver-action]'); if(!btn)return;
           const id=btn.dataset.driverId,status=btn.dataset.driverAction;
