@@ -126,6 +126,15 @@ service cloud.firestore {
 
       allow update: if isAdmin() ||
 
+        (signedIn() &&
+          resource.data.customerUid == request.auth.uid &&
+          resource.data.status == 'Available' &&
+          request.resource.data.status == 'Cancelled' &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'cancelledAt', 'cancelledBy']) &&
+          request.resource.data.cancelledBy == 'customer'
+        ) ||
+
         (isRider() &&
           resource.data.status == 'Available' &&
           request.resource.data.assignedTo == request.auth.uid &&
