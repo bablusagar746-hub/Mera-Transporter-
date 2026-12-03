@@ -68,7 +68,7 @@ function mapsLink(field,anchor){const v=$(field).value.trim();$(anchor).href='ht
 $('pickup').addEventListener('input',()=>{pickupLocation=null;mapsLink('pickup','pickupMap');});
 $('drop').addEventListener('input',()=>mapsLink('drop','dropMap'));
 function chooseVehicle(v){vehicleType=v;$('ev').classList.toggle('active',v==='EV Loader');$('l5').classList.toggle('active',v==='L5 EV Loader');calculateFare();}
-function calculateFare(){const d=Number($('distance').value)||0;const rate=vehicleType==='EV Loader'?30:35;const min=vehicleType==='EV Loader'?200:250;const fare=Math.ceil(Math.max(min,d*rate));$('vehicleLabel').textContent=vehicleType;$('rateLabel').textContent=rupees(rate)+' / km';$('fareAmount').innerHTML=rupees(fare)+' <small>'+(d>0?'estimated fare':'minimum fare')+'</small>';$('fareNote').textContent='Minimum fare '+rupees(min)+'. Pickup-to-drop distance only; '+rupees(rate)+' प्रति km.';return fare;}
+function calculateFare(){const d=Number($('distance').value)||0;const rate=vehicleType==='EV Loader'?30:35;const min=vehicleType==='EV Loader'?200:250;const fare=Math.ceil(min+Math.max(0,d-5)*rate);$('vehicleLabel').textContent=vehicleType;$('rateLabel').textContent=rupees(rate)+' / km';$('fareAmount').innerHTML=rupees(fare)+' <small>'+(d>0?'estimated fare':'minimum fare')+'</small>';$('fareNote').textContent='Minimum fare '+rupees(min)+'. Pickup-to-drop distance only; '+rupees(rate)+' प्रति km.';return fare;}
 $('distance').addEventListener('input',calculateFare);
 $('weight').addEventListener('input',()=>{const max=vehicleType==='EV Loader'?350:500;$('weight').setCustomValidity(Number($('weight').value)>max?'Is vehicle ki maximum capacity '+max+' kg hai.':'');});
 function showLogin(){$('loginCard').classList.remove('hidden');$('bookingApp').classList.add('hidden');}
@@ -184,7 +184,7 @@ $('bookingForm').addEventListener('submit',async e=>{
     showMsg('bookingMsg','Sabhi zaroori details sahi bharein. Receiver ka 10 digit mobile bhi check karein.','err');return;
   }
   if(weight>max){showMsg('bookingMsg',vehicleType+' ki maximum load capacity '+max+' kg hai.','err');return;}
-  const rate=vehicleType==='EV Loader'?30:35,min=vehicleType==='EV Loader'?200:250,fare=Math.ceil(Math.max(min,distance*rate));
+  const rate=vehicleType==='EV Loader'?30:35,min=vehicleType==='EV Loader'?200:250,fare=Math.ceil(min+Math.max(0,distance-5)*rate);
   const data={
     bookingNo:'MT'+Date.now().toString().slice(-8),
     customerName:name,customerPhone:'+91'+phone10(currentUser.phoneNumber),customerUid:currentUser.uid,
