@@ -1,0 +1,14 @@
+{
+  "id": "./driver.html",
+  "name": "Mera Transporter Driver",
+  "short_name": "MT Driver",
+  "description": "Manage transport trips with Mera Transporter",
+  "lang": "hi-IN",
+  "start_url": "./driver.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071321",
+  "theme_color": "#071321",
+  "icons": [{"src":"./icons/mt-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
