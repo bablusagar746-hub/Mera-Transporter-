@@ -1,0 +1,14 @@
+{
+  "id": "./customer.html",
+  "name": "Mera Transporter Customer",
+  "short_name": "MT Customer",
+  "description": "Book transport with Mera Transporter",
+  "lang": "hi-IN",
+  "start_url": "./customer.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08243d",
+  "theme_color": "#08243d",
+  "icons": [{"src":"./icons/mt-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
