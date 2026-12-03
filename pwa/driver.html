@@ -133,8 +133,6 @@ function message(id,text,kind=""){const e=$(id);e.textContent=text;e.className="
 function beepBooking(){if(!alertsEnabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!alertAudio)alertAudio=new AC();if(alertAudio.state==='suspended')alertAudio.resume();[0,0.28,0.56].forEach((t)=>{const o=alertAudio.createOscillator(),g=alertAudio.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,alertAudio.currentTime+t);g.gain.exponentialRampToValueAtTime(.22,alertAudio.currentTime+t+.03);g.gain.exponentialRampToValueAtTime(.0001,alertAudio.currentTime+t+.22);o.connect(g);g.connect(alertAudio.destination);o.start(alertAudio.currentTime+t);o.stop(alertAudio.currentTime+t+.24);});}catch(e){console.warn('Alert sound',e);}}
 function startAvailableListener(){if(availableUnsub){availableUnsub();availableUnsub=null;}if(String(driver.status||'pending').toLowerCase()!=='approved'){allBookings=allBookings.filter(b=>b.status!=='Available');knownAvailable.clear();$('availableCount').textContent='0';renderBookings();renderActiveTrip();return;}let first=true;availableUnsub=onSnapshot(query(collection(db,'bookings'),where('status','==','Available')),snap=>{const fresh=[];snap.forEach(s=>{const b={id:s.id,...s.data()};fresh.push(b);if(!first&&!knownAvailable.has(s.id)){beepBooking();if(alertsEnabled&&'Notification'in window&&Notification.permission==='granted')new Notification('Mera Transporter',{body:'नई Booking: '+(b.bookingNo||s.id)+' · '+(b.pickup||'Pickup')+' से '+(b.drop||'Drop')});}});knownAvailable=new Set(fresh.map(b=>b.id));first=false;const mine=allBookings.filter(b=>b.driverUid===auth.currentUser?.uid);const map=new Map(mine.map(b=>[b.id,b]));fresh.forEach(b=>map.set(b.id,b));allBookings=[...map.values()];renderBookings();renderActiveTrip();$('availableCount').textContent=fresh.length;},e=>console.error('Booking alerts listener',e));}
 async function requestDriverPermissions(){
- if(!navigator.geolocation)return;
- navigator.geolocation.getCurrentPosition(()=>{locationPermissionGranted=true;},()=>{locationPermissionGranted=false;},{enableHighAccuracy:true,maximumAge:0,timeout:12000});
  if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch(e){console.warn('Notification permission',e);}}
  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){alertAudio=new AC();await alertAudio.resume();alertsEnabled=true;}}catch(e){console.warn('Audio permission',e);}
 }
@@ -156,7 +154,28 @@ window.showPage=name=>{["home","jobs","trip","wallet","profile"].forEach(p=>$("p
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderBookings();});
 $("sendOtp").onclick=async()=>{try{const n=normalizePhone($("phone").value);if(!/^\+91[6-9]\d{9}$/.test(n))throw Error("सही 10 अंकों का भारतीय मोबाइल नंबर +91 सहित भरें");$("phone").value=n;localStorage.removeItem(PHONE_KEY);if(!recaptcha)recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});confirmation=await signInWithPhoneNumber(auth,n,recaptcha);message("loginMsg","OTP भेज दिया गया है।");}catch(e){message("loginMsg",e.message,"error");if(recaptcha){recaptcha.clear();recaptcha=null;}}};
-$("verifyOtp").onclick=async()=>{try{if(!confirmation)throw Error("पहले OTP भेजें");const credential=await confirmation.confirm($("otp").value.trim());const verified=credential.user.phoneNumber;if(!verified)throw Error("Firebase ने Verified मोबाइल नंबर नहीं दिया। दोबारा OTP Login करें।");localStorage.setItem(PHONE_KEY,verified);$("driverPhone").value=verified;await requestDriverPermissions();}catch(e){message("loginMsg",e.message,"error");}};
+$("verifyOtp").onclick=async()=>{
+ try{
+  if(!confirmation)throw Error("पहले OTP भेजें");
+  // Trigger the native browser location permission prompt directly from the
+  // driver's Verify button gesture, before awaiting Firebase OTP confirmation.
+  const locationPermission= new Promise(resolve=>{
+   if(!navigator.geolocation){resolve(false);return;}
+   navigator.geolocation.getCurrentPosition(
+    ()=>{locationPermissionGranted=true;resolve(true);},
+    err=>{locationPermissionGranted=false;console.warn("Location permission:",err.message);resolve(false);},
+    {enableHighAccuracy:true,maximumAge:0,timeout:15000}
+   );
+  });
+  const credential=await confirmation.confirm($("otp").value.trim());
+  const verified=credential.user.phoneNumber;
+  if(!verified)throw Error("Firebase ने Verified मोबाइल नंबर नहीं दिया। दोबारा OTP Login करें।");
+  localStorage.setItem(PHONE_KEY,verified);
+  $("driverPhone").value=verified;
+  await locationPermission;
+  await requestDriverPermissions();
+ }catch(e){message("loginMsg",e.message,"error");}
+};
 $("cameraPhoto").onclick=()=>$("cameraInput").click();
 $("galleryPhoto").onclick=()=>$("galleryInput").click();
 function previewSelectedPhoto(file){if(!file)return;if(!file.type.startsWith("image/")){message("photoMsg","कृपया image file चुनें।","error");return;}if(file.size>5*1024*1024){message("photoMsg","फोटो 5 MB से छोटी चुनें।","error");return;}selectedPhoto=file;const url=URL.createObjectURL(file);$("photoPreview").src=url;$("photoPreview").classList.remove("hidden");message("photoMsg","फोटो चुनी गई है। Profile Save पर Firebase में upload होगी।","success");}
