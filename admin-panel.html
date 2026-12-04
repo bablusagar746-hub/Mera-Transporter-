@@ -392,7 +392,7 @@
           try{
             const selected=allLiveDrivers.find(d=>d.id===id);
             if(!selected)throw new Error('Driver record nahi mila. Admin page refresh karke dobara try karein.');
-            const normPhone=v=>String(v||'').replace(/\\D/g,'').slice(-10);
+            const normPhone=v=>String(v||'').replace(/[^0-9]/g,'').slice(-10);
             const nameKey=String(selected.name||selected.fullName||'').trim().toLowerCase();
             const activityMatch=allDriverActivities.find(a=>
               String(a.driverName||'').trim().toLowerCase()===nameKey &&
@@ -401,26 +401,23 @@
             );
             const targetUid=activityMatch?.driverUid||selected.uid||id;
             const targetPhone=selected.phone||selected.phoneNumber||activityMatch?.driverPhone||'';
+            const phoneKey=normPhone(targetPhone);
+            if(!phoneKey)throw new Error('Driver ka mobile number record mein nahi mila.');
             const stamp=firebase.firestore.FieldValue.serverTimestamp();
             const updates={status,verifiedBy:adminUser.uid,verifiedAt:stamp,updatedAt:stamp};
+            const {id:omitId,...profileData}=selected;
             const batch=db.batch();
-            batch.update(db.collection('drivers').doc(id),updates);
-            if(targetUid!==id){
-              const {id:omitId,...profileData}=selected;
-              batch.set(db.collection('drivers').doc(targetUid),{
-                ...profileData,uid:targetUid,phone:targetPhone||profileData.phone||'',
-                status,verifiedBy:adminUser.uid,verifiedAt:stamp,updatedAt:stamp
+            const samePhoneRecords=allLiveDrivers.filter(d=>normPhone(d.phone||d.phoneNumber)===phoneKey);
+            const ids=new Set(samePhoneRecords.map(d=>d.id));
+            ids.add(id);ids.add(targetUid);
+            ids.forEach(docId=>{
+              const source=samePhoneRecords.find(d=>d.id===docId)||selected;
+              const {id:dropId,...sourceData}=source;
+              batch.set(db.collection('drivers').doc(docId),{
+                ...profileData,...sourceData,uid:docId,phone:targetPhone,
+                ...updates
               },{merge:true});
-            }
-            const phoneKey=normPhone(targetPhone);
-            if(phoneKey){
-              allLiveDrivers.forEach(d=>{
-                const otherPhone=normPhone(d.phone||d.phoneNumber);
-                if(d.id!==id&&d.id!==targetUid&&otherPhone===phoneKey){
-                  batch.update(db.collection('drivers').doc(d.id),updates);
-                }
-              });
-            }
+            });
             await batch.commit();
             alert('Approval '+status.toUpperCase()+' save ho gaya. Driver UID record: '+targetUid);
           }
