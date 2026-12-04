@@ -391,19 +391,38 @@
           btn.disabled=true;
           try{
             const selected=allLiveDrivers.find(d=>d.id===id);
+            if(!selected)throw new Error('Driver record nahi mila. Admin page refresh karke dobara try karein.');
+            const normPhone=v=>String(v||'').replace(/\\D/g,'').slice(-10);
+            const nameKey=String(selected.name||selected.fullName||'').trim().toLowerCase();
+            const activityMatch=allDriverActivities.find(a=>
+              String(a.driverName||'').trim().toLowerCase()===nameKey &&
+              a.driverUid &&
+              (!selected.phone || !a.driverPhone || normPhone(a.driverPhone)===normPhone(selected.phone))
+            );
+            const targetUid=activityMatch?.driverUid||selected.uid||id;
+            const targetPhone=selected.phone||selected.phoneNumber||activityMatch?.driverPhone||'';
             const stamp=firebase.firestore.FieldValue.serverTimestamp();
             const updates={status,verifiedBy:adminUser.uid,verifiedAt:stamp,updatedAt:stamp};
             const batch=db.batch();
-            // Keep the admin directory record and the OTP-auth UID record in sync.
-            // Driver App reads drivers/{Firebase Auth UID}; older registrations may
-            // have been stored under a different document ID.
             batch.update(db.collection('drivers').doc(id),updates);
-            const phone=String(selected?.phone||selected?.phoneNumber||'').trim();
-            if(phone){
-              const matches=await db.collection('drivers').where('phone','==',phone).get();
-              matches.docs.forEach(s=>{if(s.id!==id)batch.update(s.ref,updates);});
+            if(targetUid!==id){
+              const {id:omitId,...profileData}=selected;
+              batch.set(db.collection('drivers').doc(targetUid),{
+                ...profileData,uid:targetUid,phone:targetPhone||profileData.phone||'',
+                status,verifiedBy:adminUser.uid,verifiedAt:stamp,updatedAt:stamp
+              },{merge:true});
+            }
+            const phoneKey=normPhone(targetPhone);
+            if(phoneKey){
+              allLiveDrivers.forEach(d=>{
+                const otherPhone=normPhone(d.phone||d.phoneNumber);
+                if(d.id!==id&&d.id!==targetUid&&otherPhone===phoneKey){
+                  batch.update(db.collection('drivers').doc(d.id),updates);
+                }
+              });
             }
             await batch.commit();
+            alert('Approval '+status.toUpperCase()+' save ho gaya. Driver UID record: '+targetUid);
           }
           catch(err){alert('Status update nahi hua: '+err.message+'\\nFirebase Firestore Rules mein Admin ko drivers/{uid} update permission deni hogi.');btn.disabled=false;}
         });
