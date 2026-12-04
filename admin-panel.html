@@ -389,8 +389,23 @@
           const label=status==='approved'?'Approve':status==='rejected'?'Reject':'Pending';
           if(!confirm(`Driver ko ${label} karna hai?`))return;
           btn.disabled=true;
-          try{await db.collection('drivers').doc(id).update({status,verifiedBy:adminUser.uid,verifiedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
-          catch(err){alert('Status update nahi hua: '+err.message+'\nFirebase Firestore Rules mein Admin ko drivers/{uid} update permission deni hogi.');btn.disabled=false;}
+          try{
+            const selected=allLiveDrivers.find(d=>d.id===id);
+            const stamp=firebase.firestore.FieldValue.serverTimestamp();
+            const updates={status,verifiedBy:adminUser.uid,verifiedAt:stamp,updatedAt:stamp};
+            const batch=db.batch();
+            // Keep the admin directory record and the OTP-auth UID record in sync.
+            // Driver App reads drivers/{Firebase Auth UID}; older registrations may
+            // have been stored under a different document ID.
+            batch.update(db.collection('drivers').doc(id),updates);
+            const phone=String(selected?.phone||selected?.phoneNumber||'').trim();
+            if(phone){
+              const matches=await db.collection('drivers').where('phone','==',phone).get();
+              matches.docs.forEach(s=>{if(s.id!==id)batch.update(s.ref,updates);});
+            }
+            await batch.commit();
+          }
+          catch(err){alert('Status update nahi hua: '+err.message+'\\nFirebase Firestore Rules mein Admin ko drivers/{uid} update permission deni hogi.');btn.disabled=false;}
         });
         $id('adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();$id('adminLoginBtn').disabled=true;loginMsg('Login ho raha hai…');try{const cred=await auth.signInWithEmailAndPassword($id('adminEmail').value.trim(),$id('adminPassword').value);if(!(await verifyAdmin(cred.user))){await auth.signOut();throw new Error('Is Firebase user ko abhi Admin role nahi diya gaya. Setup guide mein diye gaye users/{UID} steps follow karein.');}adminUser=cred.user;openAdmin();startAdminLive();}catch(err){loginMsg(err.message||'Login failed');}finally{$id('adminLoginBtn').disabled=false;}});
         $id('adminResetBtn').addEventListener('click',async()=>{const email=$id('adminEmail').value.trim();if(!email){loginMsg('Pehle Admin email bharein.');return;}try{await auth.sendPasswordResetEmail(email);loginMsg('Password reset link email par bhej diya gaya.');}catch(e){loginMsg(e.message);}});
