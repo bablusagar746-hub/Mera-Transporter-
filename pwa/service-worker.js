@@ -1,4 +1,4 @@
-const CACHE_NAME = "mera-transporter-pwa-shell-v4";
+const CACHE_NAME = "mera-transporter-pwa-shell-v5";
 const SHELL = ["./index.html","./customer.html","./driver.html","./admin.html","./manifest.webmanifest","./customer.webmanifest","./driver.webmanifest","./icons/mt-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
@@ -19,7 +19,7 @@ self.addEventListener("fetch", event => {
   // requests always go to the network; no booking or account data is cached here.
   if (url.origin !== self.location.origin || !url.pathname.includes("/pwa/")) return;
   event.respondWith((async()=>{
-    const isFreshAsset = /\\.(html|jpg|jpeg|png|webp|svg)$/i.test(url.pathname);
+    const isFreshAsset = /\.(html|jpg|jpeg|png|webp|svg)$/i.test(url.pathname);
     if (isFreshAsset) {
       try { return await fetch(new Request(request, {cache:"no-store"})); }
       catch { const cached = await caches.match(request); if (cached) return cached; }
