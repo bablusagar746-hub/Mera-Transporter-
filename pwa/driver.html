@@ -161,17 +161,36 @@ function renderOnlineControl(){
  applyDriverMode();
 }
 async function toggleDriverOnline(){
- const sw=$("driverOnlineToggle"),previous=driverIsOnline,next=!!sw?.checked;
- const active=allBookings.some(x=>x.driverUid===auth.currentUser?.uid&&!["Completed","Cancelled"].includes(x.status));
+ const sw=$("driverOnlineToggle"),previous=driverIsOnline,next=!!sw?.checked,u=auth.currentUser;
+ if(!u){if(sw)sw.checked=false;return;}
+ const active=allBookings.some(x=>x.driverUid===u.uid&&!["Completed","Cancelled"].includes(x.status));
  if(previous&&!next&&active){alert("Active Trip पूरी होने के बाद ही Offline हो सकते हैं।");if(sw)sw.checked=true;return;}
- driverIsOnline=next;localStorage.setItem("mt_driver_online_"+auth.currentUser.uid,next?"true":"false");renderOnlineControl();
  try{
-  await setDriverPresence(driverIsOnline);
-  await addDoc(collection(db,"driverActivity"),{driverUid:auth.currentUser.uid,driverName:driver.name||"Driver",driverPhone:auth.currentUser.phoneNumber||"",type:driverIsOnline?"online":"offline",details:{status:driverIsOnline?"ONLINE":"OFFLINE"},createdAt:serverTimestamp()});
-  if(driverIsOnline){startDriverHeartbeat();startAvailableListener();}
-  else{if(driverHeartbeatTimer){clearInterval(driverHeartbeatTimer);driverHeartbeatTimer=null;}if(availableUnsub){availableUnsub();availableUnsub=null;}allBookings=allBookings.filter(x=>x.status!=="Available");$("availableCount").textContent="0";renderBookings();}
-  setTimeout(()=>location.reload(),450);
- }catch(e){driverIsOnline=previous;localStorage.setItem("mt_driver_online_"+auth.currentUser.uid,previous?"true":"false");renderOnlineControl();alert("Online Status update नहीं हुआ: "+e.message);}
+  await setDriverPresence(next);
+  driverIsOnline=next;
+  localStorage.setItem("mt_driver_online_"+u.uid,next?"true":"false");
+  driver.online=next;
+  renderOnlineControl();
+  if(next){
+   startDriverHeartbeat();
+   startAvailableListener();
+   await loadData();
+   showPage("home");
+  }else{
+   if(driverHeartbeatTimer){clearInterval(driverHeartbeatTimer);driverHeartbeatTimer=null;}
+   if(availableUnsub){availableUnsub();availableUnsub=null;}
+   allBookings=allBookings.filter(x=>x.status!=="Available");
+   $("availableCount").textContent="0";
+   renderBookings();
+   renderOnlineControl();
+  }
+  addDoc(collection(db,"driverActivity"),{driverUid:u.uid,driverName:driver.name||"Driver",driverPhone:u.phoneNumber||"",type:next?"online":"offline",details:{status:next?"ONLINE":"OFFLINE"},createdAt:serverTimestamp()}).catch(e=>console.warn("Activity log failed",e));
+ }catch(e){
+  driverIsOnline=previous;
+  if(sw)sw.checked=previous;
+  renderOnlineControl();
+  alert("Online Status update नहीं हुआ: "+e.message);
+ }
 }
 const driverSessionStorageKey=phone=>"mt_driver_session_"+String(phone||"").replace(/[^0-9]/g,"").slice(-10);
 const makeDriverSessionId=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
