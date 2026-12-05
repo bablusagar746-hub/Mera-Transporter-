@@ -97,7 +97,7 @@ service cloud.firestore {
             request.resource.data.fare >= 200) ||
           (request.resource.data.vehicleType == 'L5 EV Loader' &&
             request.resource.data.fare >= 250)
-        );
+        ));
 
       allow read: if isAdmin() ||
         (signedIn() && (
