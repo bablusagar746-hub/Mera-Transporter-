@@ -141,9 +141,11 @@
         #adminLoginGate button{width:100%;padding:13px;border:0;border-radius:10px;background:#38bdf8;color:#07111f;font-weight:800;margin-top:14px}
         #adminLoginGate .link{background:none;color:#7dd3fc;padding:8px;margin-top:6px}#adminLoginMessage{min-height:18px;color:#fca5a5;font-size:12px;margin-top:12px;line-height:1.5}
         .live-action{background:#0b1b2d;color:#e5f3ff;border:1px solid #28435f;border-radius:8px;padding:7px 9px;margin:3px;cursor:pointer}
-    </style>
+    
+body:not(.auth-ready) #adminLoginGate,body:not(.auth-ready) .sidebar,body:not(.auth-ready) .main,body:not(.auth-ready) .mobile-header,body:not(.auth-ready) .bottom-nav{display:none!important}#authBoot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b1120;color:#f1f5f9;font:600 15px system-ui}body.auth-ready #authBoot{display:none}
+</style>
 </head>
-<body>
+<body><div id="authBoot">Mera Transporter — Admin Account जाँचा जा रहा है…</div>
     <section id="adminLoginGate"><div class="login-card"><h2>🚚 Mera Transporter</h2><p>Main Admin Login<br>Apne Firebase Email aur Password se sign in karein.</p><form id="adminLoginForm"><label>Email</label><input id="adminEmail" type="email" autocomplete="username" required placeholder="Admin email"><label>Password</label><input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Password"><button id="adminLoginBtn" type="submit">Login to Admin Panel</button></form><button class="link" id="adminResetBtn" type="button">Forgot password? Email reset link bhejein</button><div id="adminLoginMessage"></div></div></section>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -449,7 +451,7 @@
         $id('adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();$id('adminLoginBtn').disabled=true;loginMsg('Login ho raha hai…');try{const cred=await auth.signInWithEmailAndPassword($id('adminEmail').value.trim(),$id('adminPassword').value);if(!(await verifyAdmin(cred.user))){await auth.signOut();throw new Error('Is Firebase user ko abhi Admin role nahi diya gaya. Setup guide mein diye gaye users/{UID} steps follow karein.');}adminUser=cred.user;openAdmin();startAdminLive();}catch(err){loginMsg(err.message||'Login failed');}finally{$id('adminLoginBtn').disabled=false;}});
         $id('adminResetBtn').addEventListener('click',async()=>{const email=$id('adminEmail').value.trim();if(!email){loginMsg('Pehle Admin email bharein.');return;}try{await auth.sendPasswordResetEmail(email);loginMsg('Password reset link email par bhej diya gaya.');}catch(e){loginMsg(e.message);}});
         $id('adminLogout').addEventListener('click',()=>auth.signOut());
-        auth.onAuthStateChanged(async user=>{if(!user){adminUser=null;if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCod)stopCod();closeAdmin();return;}try{if(await verifyAdmin(user)){adminUser=user;openAdmin();startAdminLive();}else{await auth.signOut();closeAdmin();loginMsg('Is account ko Admin permission nahi hai.');}}catch(e){await auth.signOut();loginMsg('Admin profile read nahi hua: '+e.message);}});
+        auth.onAuthStateChanged(async user=>{if(!user){document.body.classList.add('auth-ready');adminUser=null;if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCod)stopCod();closeAdmin();return;}try{if(await verifyAdmin(user)){adminUser=user;openAdmin();startAdminLive();}else{await auth.signOut();closeAdmin();loginMsg('Is account ko Admin permission nahi hai.');}}catch(e){await auth.signOut();loginMsg('Admin profile read nahi hua: '+e.message);}finally{document.body.classList.add('auth-ready');}});
 
         // Original dashboard behaviour
         const now = new Date();
