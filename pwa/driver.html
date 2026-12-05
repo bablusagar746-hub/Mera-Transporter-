@@ -24,6 +24,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}
 .booking{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}.booking-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.booking strong{font-size:16px}.booking p{margin:8px 0;color:#c4d1df;line-height:1.45}.booking .muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:105px}
 .bottom{position:fixed;bottom:0;left:0;right:0;z-index:8;background:#0c1a2b;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom))}
 .bottom button{background:transparent;color:#9fb1c6;padding:7px 2px;font-size:11px}.bottom button.active{color:#42c6ef}.bottom span{display:block;font-size:19px;margin-bottom:3px}
+.online-switch{position:relative;display:inline-block;width:58px;height:32px;flex:0 0 auto}.online-switch input{opacity:0;width:0;height:0}.online-slider{position:absolute;inset:0;cursor:pointer;background:#b83245;border:1px solid #ff7181;border-radius:30px;transition:.2s}.online-slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 2px 5px #0006;transition:.2s}.online-switch input:checked+.online-slider{background:#138653;border-color:#45e09a}.online-switch input:checked+.online-slider:before{transform:translateX(26px)}.online-label{font-size:10px;font-weight:800;color:#ff8b9a;min-width:48px}.online-label.is-online{color:#5be0a2}
 .notice{padding:12px;border-radius:11px;background:#172d44;color:#c5d9ec;font-size:13px;line-height:1.5}.success{background:#10392f;color:#9aefce}.warning{background:#453717;color:#ffe09a}.error{background:#48212d;color:#ffb6c1}
 hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:center;padding:22px 10px;color:var(--muted)}
 .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#174b78;font-size:24px;flex:0 0 auto}
@@ -47,7 +48,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 
 <div id="app" class="hidden">
 <section class="card">
-<div class="row" style="align-items:center"><div class="avatar" id="avatar">🚚</div><div><h2 id="hello" style="margin:0">Driver Partner</h2><div class="small" id="phoneLabel"></div></div><span id="approval" class="pill yellow">Verification Pending</span><button id="logout" class="secondary fixed">Logout</button></div>
+<div class="row" style="align-items:center"><div class="avatar" id="avatar">🚚</div><div style="flex:1;min-width:0"><h2 id="hello" style="margin:0">Driver Partner</h2><div class="small" id="phoneLabel"></div></div><span id="approval" class="pill yellow">Verification Pending</span><label class="online-switch" title="Online / Offline"><input id="driverOnlineToggle" type="checkbox" onchange="toggleDriverOnline()"><span class="online-slider"></span></label><span id="onlineLabel" class="online-label">OFFLINE</span></div>
 <div class="notice warning" id="approvalNotice" style="margin-top:12px">Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।</div>
 </section>
 
@@ -58,7 +59,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <div class="stat"><span>COD जमा बाकी</span><b id="codPending">₹0</b></div>
 <div class="stat"><span>पूरी Trips</span><b id="completedTrips">0</b></div>
 </div>
-<div class="card"><h2>आज का काम</h2><div class="row"><div><div class="small">Available Bookings</div><b id="availableCount">0</b></div><div><div class="small">मेरी Active Trips</div><b id="activeCount">0</b></div></div><button id="driverOnlineToggle" class="full danger" onclick="toggleDriverOnline()" style="margin-top:12px">● ONLINE · OFFLINE करें</button><div id="driverWorkStatus" class="notice success" style="margin-top:10px">आप Online हैं — नई Booking का इंतज़ार करें।</div><button class="full" onclick="showPage('jobs')">Bookings देखें</button></div>
+<div class="card"><h2>आज का काम</h2><div class="row"><div><div class="small">Available Bookings</div><b id="availableCount">0</b></div><div><div class="small">मेरी Active Trips</div><b id="activeCount">0</b></div></div><div id="driverWorkStatus" class="notice success hidden" style="margin-top:10px">आप Online हैं — नई Booking का इंतज़ार करें।</div><button class="full" onclick="showPage('jobs')">Bookings देखें</button></div>
 <div class="card"><h2>Quick Guide</h2><p class="note">Booking accept करें → Pickup पर पहुँचें → Trip Start करें → सामान पहुँचाएँ → COD हो तो नकद रकम दर्ज करें → Trip Complete करें।</p></div>
 </section>
 
@@ -102,6 +103,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <input id="photoUrl" type="hidden">
 <button id="saveProfile" class="full green">Profile Save करें</button><p id="profileMsg" class="note"></p>
 </div>
+<div class="card"><h2>Account</h2><p class="note">अपने Driver Account से सुरक्षित Logout करें।</p><button id="logout" class="full danger">Logout</button></div>
 <div class="card"><h2>Account Status</h2><p class="note" id="accountStatus">Verification pending</p><p class="note">Documents और Profile Admin द्वारा verify होने के बाद ही Driver को approved किया जाएगा।</p></div>
 </section>
 </div>
@@ -142,17 +144,20 @@ function stopDriverHeartbeat(){
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth.currentUser&&driverIsOnline)setDriverPresence(true);});
 function renderOnlineControl(){
- const b=$("driverOnlineToggle");if(!b)return;
- b.textContent=driverIsOnline?"● ONLINE — OFFLINE करने के लिए दबाएँ":"● OFFLINE — ONLINE करने के लिए दबाएँ";
- b.className=driverIsOnline?"full green":"full danger";
- const msg=$("driverWorkStatus");if(msg)msg.textContent=driverIsOnline?"आप Online हैं — नई Booking का इंतज़ार करें।":"आप Offline हैं — नई Booking नहीं आएगी।";
+ const sw=$("driverOnlineToggle");if(sw)sw.checked=!!driverIsOnline;
+ const label=$("onlineLabel");if(label){label.textContent=driverIsOnline?"ONLINE":"OFFLINE";label.classList.toggle("is-online",!!driverIsOnline);}
+ const msg=$("driverWorkStatus");if(msg){msg.classList.toggle("hidden",!driverIsOnline);msg.textContent="आप Online हैं — नई Booking का इंतज़ार करें।";}
 }
 async function toggleDriverOnline(){
+ const sw=$("driverOnlineToggle"),previous=driverIsOnline,next=!!sw?.checked;
  const active=allBookings.some(x=>x.driverUid===auth.currentUser?.uid&&!["Completed","Cancelled"].includes(x.status));
- if(driverIsOnline&&active){alert("Active Trip पूरी होने के बाद ही Offline हो सकते हैं।");return;}
- driverIsOnline=!driverIsOnline;renderOnlineControl();
- if(driverIsOnline){await setDriverPresence(true);startDriverHeartbeat();startAvailableListener();}
- else{if(driverHeartbeatTimer){clearInterval(driverHeartbeatTimer);driverHeartbeatTimer=null;}if(availableUnsub){availableUnsub();availableUnsub=null;}allBookings=allBookings.filter(x=>x.status!=="Available");$("availableCount").textContent="0";renderBookings();await setDriverPresence(false);}
+ if(previous&&!next&&active){alert("Active Trip पूरी होने के बाद ही Offline हो सकते हैं।");if(sw)sw.checked=true;return;}
+ driverIsOnline=next;renderOnlineControl();
+ try{
+  if(driverIsOnline){await setDriverPresence(true);startDriverHeartbeat();startAvailableListener();}
+  else{if(driverHeartbeatTimer){clearInterval(driverHeartbeatTimer);driverHeartbeatTimer=null;}if(availableUnsub){availableUnsub();availableUnsub=null;}allBookings=allBookings.filter(x=>x.status!=="Available");$("availableCount").textContent="0";renderBookings();await setDriverPresence(false);}
+  setTimeout(()=>location.reload(),450);
+ }catch(e){driverIsOnline=previous;renderOnlineControl();alert("Online Status update नहीं हुआ: "+e.message);}
 }
 const driverSessionStorageKey=phone=>"mt_driver_session_"+String(phone||"").replace(/[^0-9]/g,"").slice(-10);
 const makeDriverSessionId=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
