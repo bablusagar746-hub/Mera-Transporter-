@@ -364,8 +364,8 @@ async function updateTrackingLocation(b,loc){
   $('trackEta').textContent='✓ Delivery पूरी हो गई है।';
   return;
  }
- if(!loc||typeof loc.latitude!=='number'||typeof loc.longitude!=='number'){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
- const here=[loc.latitude,loc.longitude];
+ if(!loc||loc.sharing===false||!Number.isFinite(Number(loc.latitude))||!Number.isFinite(Number(loc.longitude))){$('trackEta').textContent='Driver की Live GPS Location का इंतज़ार है…';return;}
+ const here=[Number(loc.latitude),Number(loc.longitude)];
  if(!driverMarker)driverMarker=L.marker(here,{icon:vehicleIcon,zIndexOffset:1200}).addTo(trackingMap).bindPopup('🚚 Driver की Live Location');
  else driverMarker.setLatLng(here).setIcon(vehicleIcon);
  if(b.status==='Reached Receiver'){$('trackEta').textContent='📍 Driver Receiver के पते पर पहुँच गया है।';trackingMap.setView(here,15);return;}
