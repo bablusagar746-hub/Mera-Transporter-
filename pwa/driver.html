@@ -232,11 +232,11 @@ let locationSaveQueue=Promise.resolve();
 function saveDriverLocation(){
  const u=auth.currentUser;if(!u||!latestDriverPosition)return;
  const active=allBookings.find(b=>b.driverUid===u.uid&&['Assigned','Accepted','In Progress','Started','In Transit','Picked Up','Pickup Reached','Reached Receiver'].includes(b.status));
- const bookingId=active?.id||null,position={...latestDriverPosition};
+ const bookingId=active?.id||null,distanceBookingId=active&&['Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(active.status)?active.id:null,position={...latestDriverPosition};
  // Serialize writes so GPS and heartbeat cannot count the same segment twice.
  locationSaveQueue=locationSaveQueue.then(()=>runTransaction(db,async tx=>{
   const ref=doc(db,'driverLocations',u.uid),snap=await tx.get(ref),old=snap.exists()?snap.data():{};
-  const sameTrip=!!bookingId&&old.tripDistanceBookingId===bookingId;
+  const sameTrip=!!distanceBookingId&&old.tripDistanceBookingId===distanceBookingId;
   let total=sameTrip?(Number(old.tripDistanceKm)||0):0;
   let baseLat=sameTrip?Number(old.distanceLastLat):NaN,baseLon=sameTrip?Number(old.distanceLastLon):NaN;
   const lat=Number(position.latitude),lon=Number(position.longitude);
@@ -249,7 +249,7 @@ function saveDriverLocation(){
     if(segment>=5){baseLat=lat;baseLon=lon;}
    }else{baseLat=lat;baseLon=lon;}
   }
-  tx.set(ref,{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId,activeBookingId:bookingId,latitude:position.latitude,longitude:position.longitude,accuracy:position.accuracy,speed:position.speed,heading:position.heading,tripDistanceBookingId:bookingId,tripDistanceKm:total,distanceLastLat:Number.isFinite(baseLat)?baseLat:lat,distanceLastLon:Number.isFinite(baseLon)?baseLon:lon,updatedAt:serverTimestamp(),sharing:true},{merge:true});
+  tx.set(ref,{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId,activeBookingId:bookingId,latitude:position.latitude,longitude:position.longitude,accuracy:position.accuracy,speed:position.speed,heading:position.heading,tripDistanceBookingId:distanceBookingId,tripDistanceKm:total,distanceLastLat:Number.isFinite(baseLat)?baseLat:lat,distanceLastLon:Number.isFinite(baseLon)?baseLon:lon,updatedAt:serverTimestamp(),sharing:true},{merge:true});
  })).catch(e=>console.error('Driver location save failed:',e));
 }
 function startLocationSharing(){
