@@ -231,16 +231,18 @@ let latestDriverPosition=null,locationHeartbeatTimer=null;
 function saveDriverLocation(){
  const u=auth.currentUser;if(!u||!latestDriverPosition)return;
  const active=allBookings.find(b=>b.driverUid===u.uid&&['Assigned','Accepted','In Progress','Started','In Transit','Picked Up','Pickup Reached','Reached Receiver'].includes(b.status));
- setDoc(doc(db,'driverLocations',u.uid),{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId:active?.id||null,latitude:latestDriverPosition.latitude,longitude:latestDriverPosition.longitude,accuracy:latestDriverPosition.accuracy,updatedAt:serverTimestamp(),sharing:true},{merge:true}).catch(e=>console.error('Driver location save failed:',e));
+ const bookingId=active?.id||null;
+ setDoc(doc(db,'driverLocations',u.uid),{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId,activeBookingId:bookingId,latitude:latestDriverPosition.latitude,longitude:latestDriverPosition.longitude,accuracy:latestDriverPosition.accuracy,speed:latestDriverPosition.speed,heading:latestDriverPosition.heading,updatedAt:serverTimestamp(),sharing:true},{merge:true}).catch(e=>console.error('Driver location save failed:',e));
 }
 function startLocationSharing(){
  const u=auth.currentUser;if(!u||locationWatch!==null||!navigator.geolocation)return;
  locationWatch=navigator.geolocation.watchPosition(pos=>{
-  latestDriverPosition={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
+  const c=pos.coords;
+  latestDriverPosition={latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,speed:Number.isFinite(c.speed)?Math.max(0,c.speed):0,heading:Number.isFinite(c.heading)&&c.heading>=0?c.heading:null};
   saveDriverLocation();
- },e=>{console.warn('Driver GPS:',e.message);if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);locationWatch=null;},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+ },e=>{console.warn('Driver GPS:',e.message);if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);locationWatch=null;},{enableHighAccuracy:true,maximumAge:1000,timeout:30000});
  if(locationHeartbeatTimer)clearInterval(locationHeartbeatTimer);
- locationHeartbeatTimer=setInterval(saveDriverLocation,20000);
+ locationHeartbeatTimer=setInterval(saveDriverLocation,10000);
 }
 function stopLocationSharing(){
  if(locationWatch!==null){navigator.geolocation.clearWatch(locationWatch);locationWatch=null;}
