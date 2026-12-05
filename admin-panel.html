@@ -515,6 +515,25 @@
         $id('paymentRows').addEventListener('click',async e=>{const btn=e.target.closest('button[data-action]');if(!btn)return;const p=payments.find(x=>x.id===btn.dataset.id);if(!p)return;let status=p.status;if(btn.dataset.action==='driver'&&status==='pending'&&p.method!=='online')status='driver';if(btn.dataset.action==='office'&&status==='driver')status='office';try{await db.collection('payments').doc(p.id).update({status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:adminUser.uid});}catch(err){alert('Update nahi hua: '+err.message);}});
         $id('exportPayments').addEventListener('click',()=>{const lines=[['Booking ID','Customer','Amount INR','Method','Status'],...payments.map(p=>[p.booking,p.customer,p.amount,methodName(p.method),statusName(p.status)])];const csv=lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mera-transporter-payments.csv';a.click();URL.revokeObjectURL(url);});
 
+
+    <script>
+    // Android/browser Back: return to the dashboard first; never reload or close the admin panel.
+    (function(){
+      let currentAdminPage='dashboard';
+      const originalShowPage=window.showPage;
+      if(typeof originalShowPage==='function'){
+        window.showPage=function(page){currentAdminPage=page||'dashboard';return originalShowPage.apply(this,arguments);};
+      }
+      function keepAdminOpen(){try{history.pushState({mtAdminBackGuard:true},'',location.href);}catch(e){}}
+      keepAdminOpen();
+      window.addEventListener('popstate',function(){
+        const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('sidebarOverlay');
+        if(sidebar&&sidebar.classList.contains('open')){sidebar.classList.remove('open');overlay&&overlay.classList.remove('open');}
+        else if(currentAdminPage!=='dashboard'&&typeof window.showPage==='function'){window.showPage('dashboard');}
+        keepAdminOpen();
+      });
+    })();
+    </script>
     </script>
 </body>
 </html>
