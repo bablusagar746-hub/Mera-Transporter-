@@ -501,4 +501,24 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{auth.onAuthS
 </script>
 
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.error("PWA service worker:",err)));}</script>
+<script>
+// Android/browser Back: close overlays/drawer, then return one customer screen at a time.
+(function(){
+ let currentCustomerView=localStorage.getItem('mtCustomerView')||'booking';
+ const originalShowCustomerView=window.showCustomerView;
+ if(typeof originalShowCustomerView==='function'){
+   window.showCustomerView=function(view){currentCustomerView=view||'booking';return originalShowCustomerView.apply(this,arguments);};
+ }
+ function keepCustomerOpen(){try{history.pushState({mtCustomerBackGuard:true},'',location.href);}catch(e){}}
+ keepCustomerOpen();
+ window.addEventListener('popstate',function(){
+   const drawer=document.getElementById('sideDrawer'),shade=document.getElementById('drawerShade');
+   const detail=document.querySelector('.evDetailOverlay.open');
+   if(detail){detail.classList.remove('open');}
+   else if(drawer&&drawer.classList.contains('open')){drawer.classList.remove('open');shade&&shade.classList.remove('open');}
+   else if(currentCustomerView!=='booking'&&typeof window.showCustomerView==='function'){window.showCustomerView('booking');}
+   keepCustomerOpen();
+ });
+})();
+</script>
 </body></html>
