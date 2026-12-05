@@ -171,18 +171,26 @@ async function requestDriverPermissions(){
  if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch(e){console.warn('Notification permission',e);}}
  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){alertAudio=new AC();await alertAudio.resume();alertsEnabled=true;}}catch(e){console.warn('Audio permission',e);}
 }
+let latestDriverPosition=null,locationHeartbeatTimer=null;
+function saveDriverLocation(){
+ const u=auth.currentUser;if(!u||!latestDriverPosition)return;
+ const active=allBookings.find(b=>b.driverUid===u.uid&&['In Progress','Started','In Transit','Picked Up'].includes(b.status));
+ if(!active)return;
+ setDoc(doc(db,'driverLocations',u.uid),{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId:active.id,latitude:latestDriverPosition.latitude,longitude:latestDriverPosition.longitude,accuracy:latestDriverPosition.accuracy,updatedAt:serverTimestamp(),sharing:true},{merge:true}).catch(e=>console.error('Driver location save failed:',e));
+}
 function startLocationSharing(){
  const u=auth.currentUser;if(!u||locationWatch!==null||!navigator.geolocation)return;
- locationWatch=navigator.geolocation.watchPosition(async pos=>{
-  try{
-   const active=allBookings.find(b=>b.driverUid===u.uid&&['In Progress','Started'].includes(b.status));
-   if(!active)return;
-   await setDoc(doc(db,'driverLocations',u.uid),{driverUid:u.uid,bookingId:active.id,latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy,updatedAt:serverTimestamp(),sharing:true},{merge:true});
-  }catch(e){console.error('Driver location save failed:',e);}
- },e=>{console.warn('Driver GPS:',e.message);if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);locationWatch=null;},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+ locationWatch=navigator.geolocation.watchPosition(pos=>{
+  latestDriverPosition={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
+  saveDriverLocation();
+ },e=>{console.warn('Driver GPS:',e.message);if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);locationWatch=null;},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+ if(locationHeartbeatTimer)clearInterval(locationHeartbeatTimer);
+ locationHeartbeatTimer=setInterval(saveDriverLocation,20000);
 }
 function stopLocationSharing(){
  if(locationWatch!==null){navigator.geolocation.clearWatch(locationWatch);locationWatch=null;}
+ if(locationHeartbeatTimer){clearInterval(locationHeartbeatTimer);locationHeartbeatTimer=null;}
+ latestDriverPosition=null;
  const u=auth.currentUser;if(u)setDoc(doc(db,'driverLocations',u.uid),{sharing:false,updatedAt:serverTimestamp()},{merge:true}).catch(e=>console.warn('Location stop update:',e));
 }
 window.showPage=name=>{["home","jobs","trip","wallet","profile"].forEach(p=>$("page-"+p).classList.toggle("hidden",p!==name));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="trip")renderActiveTrip();};
