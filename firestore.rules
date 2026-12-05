@@ -165,7 +165,7 @@ service cloud.firestore {
               resource.data.status == 'Pickup Reached' &&
               request.resource.data.status == 'Picked Up' &&
               request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['status', 'updatedAt', 'pickedUpAt'])
+                .hasOnly(['status', 'updatedAt', 'pickedUpAt', 'tripStartedAt'])
             ) ||
             (
               resource.data.status in ['Picked Up', 'In Progress', 'Started', 'In Transit'] &&
