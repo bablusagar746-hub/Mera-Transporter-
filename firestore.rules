@@ -21,7 +21,7 @@ service cloud.firestore {
     function isDriver() {
       return signedIn() &&
         exists(/databases/$(database)/documents/drivers/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/drivers/$(request.auth.uid)).data.status == 'approved';
+        get(/databases/$(database)/documents/drivers/$(request.auth.uid)).data.status in ['approved', 'Approved', 'APPROVED'];
     }
 
     match /users/{uid} {
