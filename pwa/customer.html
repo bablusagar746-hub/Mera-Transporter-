@@ -81,7 +81,7 @@ textarea{min-height:78px}
 <aside class="sideDrawer" id="sideDrawer" aria-label="Customer menu">
  <div class="drawerHead"><b>🚚 Mera Transporter</b><button class="drawerClose" id="closeMenu" type="button" aria-label="Close menu">×</button></div>
  <button class="navItem active" id="navNewBooking" type="button">＋ नई बुकिंग</button>
- <button class="navItem hidden" id="navCancelBooking" type="button">✖ मेरी Booking Cancel करें</button><button class="navItem" id="navHistory" type="button">▤ मेरी बुकिंग हिस्ट्री</button>
+ <button class="navItem hidden" id="navCancelBooking" type="button">🚚 मेरी Booking</button><button class="navItem" id="navHistory" type="button">▤ मेरी बुकिंग हिस्ट्री</button>
  <button class="navItem" id="navProfile" type="button">👤 मेरी Profile</button>
  <div class="navHint">अपनी बुकिंग, प्रोफाइल और सहायता यहाँ से खोलें।</div><button class="navItem logoutItem" id="logout" type="button">↪ लॉगआउट</button>
 </aside>
@@ -311,7 +311,7 @@ function startMyBookings(user){
  $('myBookings').textContent='Bookings load हो रही हैं…';
  myBookingUnsub=db.collection('bookings').where('customerUid','==',user.uid).onSnapshot(s=>{
   const arr=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));
-  window.customerBookingsCache=arr;const menuCancel=$('navCancelBooking');if(menuCancel){const hasCancelable=arr.some(x=>['Available','Assigned','Accepted'].includes(x.status));menuCancel.classList.toggle('hidden',!hasCancelable);}if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status)).map(x=>x.driverUid));
+  window.customerBookingsCache=arr;const menuCancel=$('navCancelBooking');if(menuCancel){const hasActiveBooking=arr.some(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));menuCancel.classList.toggle('hidden',!hasActiveBooking);}if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status)).map(x=>x.driverUid));
   Object.keys(customerLocationUnsubs).forEach(uid=>{if(!activeDriverIds.has(uid)){customerLocationUnsubs[uid]();delete customerLocationUnsubs[uid];}});
   activeDriverIds.forEach(uid=>{if(!customerLocationUnsubs[uid])customerLocationUnsubs[uid]=db.collection('driverLocations').doc(uid).onSnapshot(loc=>{window.customerDriverLocations=window.customerDriverLocations||{};window.customerDriverLocations[uid]=loc.exists?loc.data():null;renderCustomerBookingHistory(arr);},err=>console.warn('Driver location unavailable:',err.message));});
   renderCustomerBookingHistory(arr);
@@ -367,6 +367,7 @@ async function updateTrackingLocation(b,loc){
 }
 async function cancelCustomerBooking(id){
  const msg=$('cancelBookingMsg'),btn=$('cancelTrackingBooking'),reasonWrap=$('cancelReasonWrap');
+ if(!window.confirm('क्या आप वाकई अपनी Booking Cancel करना चाहते हैं?\\n\\nYes = Booking Cancel होगी\\nNo = Booking पहले जैसी रहेगी।'))return;
  try{
   btn.disabled=true;msg.textContent='Booking की स्थिति जाँची जा रही है…';
   const ref=db.collection('bookings').doc(id);
