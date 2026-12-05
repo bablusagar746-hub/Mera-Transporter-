@@ -81,7 +81,7 @@ textarea{min-height:78px}
 <aside class="sideDrawer" id="sideDrawer" aria-label="Customer menu">
  <div class="drawerHead"><b>🚚 Mera Transporter</b><button class="drawerClose" id="closeMenu" type="button" aria-label="Close menu">×</button></div>
  <button class="navItem active" id="navNewBooking" type="button">＋ नई बुकिंग</button>
- <button class="navItem hidden" id="navCancelBooking" type="button">🚚 मेरी Booking</button><button class="navItem" id="navHistory" type="button">▤ मेरी बुकिंग हिस्ट्री</button>
+ <button class="navItem hidden" id="navCancelBooking" type="button">🚚 मेरी Active Booking</button><button class="navItem" id="navHistory" type="button">▤ मेरी बुकिंग हिस्ट्री</button>
  <button class="navItem" id="navProfile" type="button">👤 मेरी Profile</button>
  <div class="navHint">अपनी बुकिंग, प्रोफाइल और सहायता यहाँ से खोलें।</div><button class="navItem logoutItem" id="logout" type="button">↪ लॉगआउट</button>
 </aside>
@@ -258,10 +258,11 @@ function calculateFare(){const d=Number($('distance').value)||0;const rate=vehic
 $('distance').addEventListener('input',calculateFare);
 function openCustomerMenu(){ $('sideDrawer').classList.add('open');$('drawerShade').classList.add('open'); }
 function closeCustomerMenu(){ $('sideDrawer').classList.remove('open');$('drawerShade').classList.remove('open'); }
+let customerCurrentView=localStorage.getItem('mtCustomerView')||'booking';
 function showCustomerView(view){
  const allowedViews=['booking','history','profile','tracking'];
  if(!allowedViews.includes(view))view='booking';
- localStorage.setItem('mtCustomerView',view);
+ customerCurrentView=view;localStorage.setItem('mtCustomerView',view);
  const history=view==='history',profile=view==='profile',tracking=view==='tracking';
  $('bookingForm').classList.toggle('hidden',history||profile||tracking);
  $('historySection').classList.toggle('hidden',!history);$('trackingSection').classList.toggle('hidden',!tracking);
@@ -269,7 +270,7 @@ function showCustomerView(view){
  $('navNewBooking').classList.toggle('active',!history&&!profile&&!tracking);
  $('navHistory').classList.toggle('active',history);
  $('navProfile').classList.toggle('active',profile);
- const menuCancel=$('navCancelBooking');if(menuCancel){const current=(window.customerBookingsCache||[]).find(x=>x.id===trackingBookingId);menuCancel.classList.toggle('hidden',!current||!['Available','Assigned','Accepted'].includes(current.status));}
+ const menuCancel=$('navCancelBooking');if(menuCancel){const current=(window.customerBookingsCache||[]).find(x=>x.id===trackingBookingId);menuCancel.classList.toggle('hidden',!current||!['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(current.status));}
  closeCustomerMenu();
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -324,7 +325,7 @@ function startMyBookings(user){
     trackingBookingId='';localStorage.removeItem('mtTrackingBookingId');
     showCustomerView('booking');
     if(trackingLocUnsub){trackingLocUnsub();trackingLocUnsub=null;}
-   }else if(tracked){showCustomerView('tracking');renderTracking(tracked);}
+   }else if(tracked){if(customerCurrentView==='tracking')renderTracking(tracked);}
   }
  },e=>{$('myBookings').textContent='Bookings load nahi hui: '+e.message;});
 }
@@ -517,6 +518,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{auth.onAuthS
    const detail=document.querySelector('.evDetailOverlay.open');
    if(detail){detail.classList.remove('open');}
    else if(drawer&&drawer.classList.contains('open')){drawer.classList.remove('open');shade&&shade.classList.remove('open');}
+   else if(currentCustomerView==='tracking'&&typeof window.showCustomerView==='function'){window.showCustomerView('history');}
    else if(currentCustomerView!=='booking'&&typeof window.showCustomerView==='function'){window.showCustomerView('booking');}
    keepCustomerOpen();
  });
