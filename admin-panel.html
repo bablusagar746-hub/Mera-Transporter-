@@ -356,16 +356,34 @@ body:not(.auth-ready) #adminLoginGate,body:not(.auth-ready) .sidebar,body:not(.a
         function initHomeTrackingMap(){if(homeTrackingMap||!window.L||!$id('homeLiveMap'))return;homeTrackingMap=L.map('homeLiveMap',{zoomControl:false,scrollWheelZoom:false}).setView([28.4089,77.3178],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(homeTrackingMap);setTimeout(()=>homeTrackingMap&&homeTrackingMap.invalidateSize(),250);}
         const driverAddressCache=new Map(),driverAddressPending=new Set();
         function driverAddressKey(d){return String(d.id||'driver').replace(/[^a-zA-Z0-9_-]/g,'_');}
-        function formatDriverAddress(p){if(!p)return '';const parts=[p.name,p.street,p.suburb,p.neighbourhood,p.village,p.town,p.city,p.county,p.state,p.postcode,p.country].filter(Boolean);return [...new Set(parts.map(x=>String(x).trim()).filter(Boolean))].join(', ');}
+        function formatDriverAddress(p){
+          if(!p)return '';
+          const admin=Array.isArray(p.localityInfo?.administrative)?p.localityInfo.administrative.map(x=>x.name):[];
+          const parts=[p.name,p.street,p.suburb,p.neighbourhood,p.village,p.town,p.city,p.locality,p.county,p.district,p.state_district,p.state,p.principalSubdivision,p.postcode,p.country,...admin];
+          return [...new Set(parts.map(x=>String(x||'').trim()).filter(Boolean))].join(', ');
+        }
         function loadDriverAddress(d){
           const lat=Number(d.latitude),lon=Number(d.longitude),key=lat.toFixed(5)+','+lon.toFixed(5);
           if(driverAddressCache.has(key)){updateDriverAddressViews(d,driverAddressCache.get(key));return;}
           if(driverAddressPending.has(key))return;
           driverAddressPending.add(key);
-          fetch('https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&lang=en')
-            .then(r=>{if(!r.ok)throw new Error('Address lookup failed');return r.json();})
-            .then(data=>{const p=data&&data.features&&data.features[0]&&data.features[0].properties;const address=formatDriverAddress(p)||'पता उपलब्ध नहीं';driverAddressCache.set(key,address);updateDriverAddressViews(d,address);})
-            .catch(()=>{driverAddressCache.set(key,'पता उपलब्ध नहीं');updateDriverAddressViews(d,'पता उपलब्ध नहीं');})
+          const photon='https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&lang=en';
+          const bigData='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=hi';
+          fetch(photon).then(r=>{if(!r.ok)throw new Error('Photon lookup failed');return r.json();})
+            .then(data=>{
+              const p=data&&data.features&&data.features[0]&&data.features[0].properties;
+              const address=formatDriverAddress(p);
+              if(address)return address;
+              throw new Error('Photon returned no address');
+            })
+            .catch(()=>fetch(bigData).then(r=>{if(!r.ok)throw new Error('Fallback lookup failed');return r.json();}))
+            .then(result=>{
+              const address=typeof result==='string'?result:formatDriverAddress(result);
+              const finalAddress=address||'इस जगह का सड़क पता उपलब्ध नहीं';
+              driverAddressCache.set(key,finalAddress);
+              updateDriverAddressViews(d,finalAddress);
+            })
+            .catch(()=>{updateDriverAddressViews(d,'पता लोड नहीं हुआ — GPS Coordinates नीचे देखें');})
             .finally(()=>driverAddressPending.delete(key));
         }
         function updateDriverAddressViews(d,address){
