@@ -301,7 +301,7 @@
         function updateLiveStats(){
           const active=allLiveBookings.filter(b=>['Assigned','Accepted','Started','In Progress','Pickup Reached','Picked Up','In Transit'].includes(b.status)).length;
           const month=new Date();const revenue=allLiveBookings.filter(b=>['Completed','Delivered'].includes(b.status)&&b.completedAt?.toDate&&b.completedAt.toDate().getMonth()===month.getMonth()&&b.completedAt.toDate().getFullYear()===month.getFullYear()).reduce((n,b)=>n+Number(b.collectedAmount??b.fare??0),0);
-          renderCodLedger();$id('homeOnlineDrivers').textContent=allLiveDrivers.filter(d=>d.online===true&&String(d.status||'').toLowerCase()==='approved').length;
+          renderCodLedger();$id('homeOnlineDrivers').textContent=uniqueDriverRecords().filter(d=>d.online===true&&String(d.status||'').toLowerCase()==='approved').length;
           $id('homeNewBookings').textContent=allLiveBookings.filter(b=>['Available','Pending'].includes(String(b.status||''))).length;
           $id('homeCompletedBookings').textContent=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).length;
           $id('homeCustomerUsers').textContent=allLiveCustomers.length;
