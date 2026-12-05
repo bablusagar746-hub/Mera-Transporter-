@@ -119,7 +119,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,setDoc,getDoc,collection,getDocs,query,where,runTransaction,serverTimestamp,addDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,setDoc,getDoc,getDocFromServer,collection,getDocs,query,where,runTransaction,serverTimestamp,addDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),storage=getStorage(fb);
@@ -127,6 +127,23 @@ const $=id=>document.getElementById(id);let confirmation=null,recaptcha=null,dri
 const PHONE_KEY="mt_driver_verified_phone";
 function normalizePhone(value){const digits=String(value||"").replace(/\D/g,"");if(!digits)return "";return digits.startsWith("91")&&digits.length===12?"+"+digits:"+91"+digits.slice(-10);}
 function getVerifiedPhone(user=auth.currentUser){return user?.phoneNumber||"";}
+async function checkActiveDriverSession(){
+ const u=auth.currentUser,token=activeSessionId;
+ if(!u||!token)return true;
+ try{
+  const snap=await getDocFromServer(doc(db,"drivers",u.uid));
+  if(!snap.exists()||snap.data().activeSessionId!==token){
+   stopLocationSharing();
+   if(availableUnsub){availableUnsub();availableUnsub=null;}
+   if(driverProfileUnsub){driverProfileUnsub();driverProfileUnsub=null;}
+   alert("इस मोबाइल नंबर से दूसरे फोन में Login किया गया है। इस फोन से Logout किया जा रहा है।");
+   await signOut(auth);
+   return false;
+  }
+  return true;
+ }catch(e){console.warn("Driver session verification failed:",e);return true;}
+}
+
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const safe=(v,fallback="—")=>v===undefined||v===null||v===""?fallback:String(v);
 function message(id,text,kind=""){const e=$(id);e.textContent=text;e.className="note "+kind;}
@@ -212,6 +229,8 @@ $("saveProfile").onclick=async()=>{try{const u=auth.currentUser;if(!u)throw Erro
 $("refreshJobs").onclick=loadData;
 $("bottomNav").querySelectorAll("button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 $("logout")?.addEventListener("click",()=>{stopLocationSharing();if(availableUnsub)availableUnsub();signOut(auth);});window.addEventListener("pagehide",()=>{if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);});
+window.addEventListener("focus",()=>{checkActiveDriverSession();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkActiveDriverSession();});
 onAuthStateChanged(auth,async user=>{if(!user){if(driverProfileUnsub){driverProfileUnsub();driverProfileUnsub=null;}if(sessionUnsub){sessionUnsub();sessionUnsub=null;}activeSessionId=null;if(availableUnsub){availableUnsub();availableUnsub=null;}$("login").classList.remove("hidden");$("app").classList.add("hidden");$("bottomNav").classList.add("hidden");return;}
 $("login").classList.add("hidden");$("app").classList.remove("hidden");$("bottomNav").classList.remove("hidden");
 try{activeSessionId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2));const driverRef=doc(db,"drivers",user.uid);const existingDriver=await getDoc(driverRef);if(existingDriver.exists()){await setDoc(driverRef,{uid:user.uid,phone:user.phoneNumber||"",activeSessionId,activeSessionUpdatedAt:serverTimestamp()},{merge:true});}else{await setDoc(driverRef,{uid:user.uid,phone:user.phoneNumber||"",status:"pending",activeSessionId,activeSessionUpdatedAt:serverTimestamp(),createdAt:serverTimestamp()});}if(sessionUnsub)sessionUnsub();const thisSession=activeSessionId;sessionUnsub=onSnapshot(driverRef,snap=>{if(!snap.exists())return;const serverSession=snap.data().activeSessionId;if(serverSession&&serverSession!==thisSession&&auth.currentUser?.uid===user.uid){alert("इस मोबाइल नंबर से दूसरे फोन में Login किया गया है। सुरक्षा के लिए इस फोन से Logout किया जा रहा है।");signOut(auth);}},err=>console.error("Single-device session listener failed:",err));const s=await getDoc(driverRef);driver=s.exists()?s.data():{uid:user.uid,status:"pending"};const verifiedPhone=user.phoneNumber||"";localStorage.removeItem(PHONE_KEY);if(verifiedPhone)localStorage.setItem(PHONE_KEY,verifiedPhone);driver.phone=verifiedPhone;$("driverPhone").value=verifiedPhone;fillProfile();await loadData();startAvailableListener();if(allBookings.some(b=>b.driverUid===user.uid&&["In Progress","Started"].includes(b.status)))startLocationSharing();if(driverProfileUnsub)driverProfileUnsub();let previousStatus=String(driver.status||"pending").toLowerCase();driverProfileUnsub=onSnapshot(doc(db,"drivers",user.uid),snap=>{if(!snap.exists())return;driver={...snap.data(),phone:verifiedPhone};fillProfile();const currentStatus=String(driver.status||"pending").toLowerCase();if(currentStatus!==previousStatus){previousStatus=currentStatus;startAvailableListener();if(currentStatus==="approved")loadData();}},err=>console.error("Driver approval live update failed:",err));}catch(e){message("profileMsg","Profile load error: "+e.message,"error");}
@@ -227,7 +246,7 @@ function renderBookings(){const box=$("bookingList");box.innerHTML="";const u=au
 if(b.driverUid===u?.uid){if(["Assigned","Accepted"].includes(b.status))actions.append(btn("Start Trip",()=>changeStatus(b.id,"In Progress"),"green"));if(["In Progress","Started"].includes(b.status))actions.append(btn("Complete Trip",()=>completeTrip(b),"green"));}else if(b.status==="Available"){if(String(driver.status||"pending").toLowerCase()==="approved"){actions.append(btn("Accept Booking",()=>acceptBooking(b.id)));}else{const wait=document.createElement("span");wait.className="small muted";wait.textContent=String(driver.status||"pending").toLowerCase()==="rejected"?"Admin ने Profile Reject किया है — Booking accept नहीं कर सकते।":"Admin Approval के बाद ही Booking accept कर सकेंगे।";actions.append(wait);}} 
 const mapUrl=b.pickupLocation?.googleMapsUrl|| (b.pickupLocation?.latitude&&b.pickupLocation?.longitude?`https://www.google.com/maps?q=${b.pickupLocation.latitude},${b.pickupLocation.longitude}`:null);if(mapUrl)actions.append(btn("Pickup Map",()=>window.open(mapUrl,"_blank"),"secondary"));if(actions.children.length)el.append(actions);box.append(el);});}
 function btn(label,fn,cls=""){const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b;}
-async function acceptBooking(id){try{const u=auth.currentUser;if(!u)throw Error("पहले Driver Login करें");const ref=doc(db,"bookings",id),driverRef=doc(db,"drivers",u.uid);await runTransaction(db,async tx=>{const driverSnap=await tx.get(driverRef);if(!driverSnap.exists()||String(driverSnap.data().status||"pending").toLowerCase()!=="approved")throw Error("Admin Approval मिलने के बाद ही Booking accept कर सकते हैं।");const s=await tx.get(ref);if(!s.exists())throw Error("Booking नहीं मिली");const d=s.data();if(d.status!=="Available")throw Error("Booking अब Available नहीं है");const approvedDriver=driverSnap.data();tx.update(ref,{driverUid:u.uid,driverPhone:u.phoneNumber||"",driverName:approvedDriver.name||driver.name||"",status:"Assigned",assignedAt:serverTimestamp()});});alert("Booking accept हो गई।");await loadData();}catch(e){alert("Booking accept नहीं हुई: "+e.message);}}
+async function acceptBooking(id){try{const u=auth.currentUser;if(!u)throw Error("पहले Driver Login करें");if(!(await checkActiveDriverSession()))throw Error("इस फोन का Driver Login दूसरे फोन पर इस्तेमाल हो रहा है।");const ref=doc(db,"bookings",id),driverRef=doc(db,"drivers",u.uid);await runTransaction(db,async tx=>{const driverSnap=await tx.get(driverRef);if(!driverSnap.exists()||String(driverSnap.data().status||"pending").toLowerCase()!=="approved")throw Error("Admin Approval मिलने के बाद ही Booking accept कर सकते हैं।");const s=await tx.get(ref);if(!s.exists())throw Error("Booking नहीं मिली");const d=s.data();if(d.status!=="Available")throw Error("Booking अब Available नहीं है");const approvedDriver=driverSnap.data();tx.update(ref,{driverUid:u.uid,driverPhone:u.phoneNumber||"",driverName:approvedDriver.name||driver.name||"",status:"Assigned",assignedAt:serverTimestamp()});});alert("Booking accept हो गई।");await loadData();}catch(e){alert("Booking accept नहीं हुई: "+e.message);}}
 async function changeStatus(id,status){try{await setDoc(doc(db,"bookings",id),{status,updatedAt:serverTimestamp()}, {merge:true});await loadData();if(status==="In Progress")startLocationSharing();if(status==="Completed")stopLocationSharing();}catch(e){alert("Status update नहीं हुआ: "+e.message);}}
 async function completeTrip(b){try{
  const mode=String(b.paymentMode||b.paymentType||"COD Cash").toLowerCase();
