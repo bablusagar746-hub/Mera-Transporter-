@@ -48,7 +48,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 
 <div id="app" class="hidden">
 <section class="card">
-<div class="row" style="align-items:center"><div class="avatar" id="avatar">🚚</div><div style="flex:1;min-width:0"><h2 id="hello" style="margin:0">Driver Partner</h2><div class="small" id="phoneLabel"></div></div><span id="approval" class="pill yellow">Verification Pending</span><label class="online-switch" title="Online / Offline"><input id="driverOnlineToggle" type="checkbox" onchange="toggleDriverOnline()"><span class="online-slider"></span></label><span id="onlineLabel" class="online-label">OFFLINE</span></div>
+<div class="row" style="align-items:center"><div class="avatar" id="avatar">🚚</div><div style="flex:1;min-width:0"><h2 id="hello" style="margin:0">Driver Partner</h2><div class="small" id="phoneLabel"></div></div><span id="approval" class="pill yellow">Verification Pending</span><label class="online-switch" title="Online / Offline"><input id="driverOnlineToggle" type="checkbox"><span class="online-slider"></span></label><span id="onlineLabel" class="online-label">OFFLINE</span></div>
 <div class="notice warning" id="approvalNotice" style="margin-top:12px">Profile verification Admin से pending है। Booking accept करने से पहले Admin approval जरूरी हो सकता है।</div>
 </section>
 <section id="offlineScreen" class="card hidden" style="text-align:center;padding:30px 18px">
@@ -192,6 +192,7 @@ async function toggleDriverOnline(){
   alert("Online Status update नहीं हुआ: "+e.message);
  }
 }
+$("driverOnlineToggle").addEventListener("change",toggleDriverOnline);
 const driverSessionStorageKey=phone=>"mt_driver_session_"+String(phone||"").replace(/[^0-9]/g,"").slice(-10);
 const makeDriverSessionId=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
 const PHONE_KEY="mt_driver_verified_phone";
