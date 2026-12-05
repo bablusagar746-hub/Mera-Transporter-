@@ -286,6 +286,7 @@ $('navProfile').addEventListener('click',()=>showCustomerView('profile'));
 $('backToBooking').addEventListener('click',()=>showCustomerView('booking'));$('backToHistory').addEventListener('click',()=>showCustomerView('history'));
 function showLogin(){ document.body.classList.add('auth-ready'); if(trackingLocUnsub){trackingLocUnsub();trackingLocUnsub=null;} $('loginCard').classList.remove('hidden');$('bookingApp').classList.add('hidden');$('headerActions').classList.add('hidden'); }
 async function showApp(user){
+ document.body.classList.add('auth-ready');
  currentUser=user;$('loginCard').classList.add('hidden');$('bookingApp').classList.remove('hidden');$('headerActions').classList.remove('hidden');
  const authMobile=phone10(user.phoneNumber);const savedMobile=phone10(localStorage.getItem('mtCustomerVerifiedPhone'));const mobile=authMobile.length===10?authMobile:savedMobile;$('profilePhone').value=mobile;$('phone').value=mobile;
  customerProfileName=localStorage.getItem('mtCustomerName_'+user.uid)||'';
