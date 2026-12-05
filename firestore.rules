@@ -94,24 +94,10 @@ service cloud.firestore {
         request.resource.data.fare > 0 &&
         (
           (request.resource.data.vehicleType == 'EV Loader' &&
-            request.resource.data.fare >= 200 &&
-            (
-              (request.resource.data.distance <= 5 && request.resource.data.fare == 200) ||
-              (request.resource.data.distance > 5 &&
-               request.resource.data.fare >= 200 + (request.resource.data.distance - 5) * 30 &&
-               request.resource.data.fare < 201 + (request.resource.data.distance - 5) * 30)
-            )
-          ) ||
+            request.resource.data.fare >= 200) ||
           (request.resource.data.vehicleType == 'L5 EV Loader' &&
-            request.resource.data.fare >= 250 &&
-            (
-              (request.resource.data.distance <= 5 && request.resource.data.fare == 250) ||
-              (request.resource.data.distance > 5 &&
-               request.resource.data.fare >= 250 + (request.resource.data.distance - 5) * 35 &&
-               request.resource.data.fare < 251 + (request.resource.data.distance - 5) * 35)
-            )
-          )
-        ));
+            request.resource.data.fare >= 250)
+        )
 
       allow read: if isAdmin() ||
         (signedIn() && (
