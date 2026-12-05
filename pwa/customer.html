@@ -367,7 +367,7 @@ async function updateTrackingLocation(b,loc){
 }
 async function cancelCustomerBooking(id){
  const msg=$('cancelBookingMsg'),btn=$('cancelTrackingBooking'),reasonWrap=$('cancelReasonWrap');
- if(!window.confirm('क्या आप वाकई अपनी Booking Cancel करना चाहते हैं?\\n\\nYes = Booking Cancel होगी\\nNo = Booking पहले जैसी रहेगी।'))return;
+ if(!window.confirm('क्या आप वाकई अपनी Booking Cancel करना चाहते हैं? Yes दबाने पर Booking Cancel होगी। No दबाने पर Booking पहले जैसी रहेगी।'))return;
  try{
   btn.disabled=true;msg.textContent='Booking की स्थिति जाँची जा रही है…';
   const ref=db.collection('bookings').doc(id);
