@@ -263,7 +263,20 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
         get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverUid == request.auth.uid;
 
-      allow update: if isAdmin();
+      allow update: if isAdmin() ||
+        (isDriver() &&
+          resource.data.driverUid == request.auth.uid &&
+          request.resource.data.driverUid == request.auth.uid &&
+          request.resource.data.bookingId == bookingId &&
+          request.resource.data.settlementStatus == 'with_driver' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'driverName', 'customerUid', 'customerName', 'customerPhone',
+            'customerAmount', 'amount', 'collectedAmount', 'remainingAmount',
+            'collectionStatus', 'collectedAt', 'paymentMethod', 'paymentMode'
+          ]) &&
+          exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverUid == request.auth.uid
+        );
       allow delete: if isAdmin();
     }
 
