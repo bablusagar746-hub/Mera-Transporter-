@@ -305,7 +305,7 @@
           $id('homeNewBookings').textContent=allLiveBookings.filter(b=>['Available','Pending'].includes(String(b.status||''))).length;
           $id('homeCompletedBookings').textContent=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).length;
           $id('homeCustomerUsers').textContent=allLiveCustomers.length;
-          $id('homeTotalDrivers').textContent=allLiveDrivers.length;
+          $id('homeTotalDrivers').textContent=uniqueDriverRecords().length;
           const todayKey=new Date().toDateString();const todayCompleted=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))&&b.completedAt?.toDate&&b.completedAt.toDate().toDateString()===todayKey);const dailyRevenue=todayCompleted.reduce((sum,b)=>sum+Number(b.collectedAmount??b.fare??0),0);
           const totalCollected=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).reduce((sum,b)=>sum+Number(b.collectedAmount??0),0);
           const pendingAmount=allLiveBookings.reduce((sum,b)=>sum+Math.max(0,Number(b.remainingAmount??(Number(b.fare||0)-Number(b.collectedAmount||0)))||0),0);
@@ -355,14 +355,26 @@
           const labels={online:'Driver Online हुआ',offline:'Driver Offline हुआ',booking_accepted:'Booking स्वीकार की',trip_status_changed:'Trip Status बदला',trip_completed:'Trip पूरी की',profile_updated:'Driver Profile अपडेट की',vehicle_updated:'Vehicle Details अपडेट की'};
           box.innerHTML=allDriverActivities.length?allDriverActivities.map(a=>{const when=a.createdAt?.toDate?a.createdAt.toDate().toLocaleString('en-IN'):'अभी';const detail=a.details||{};const extra=detail.bookingNo?' · Booking '+safeLive(detail.bookingNo):detail.status?' · '+safeLive(detail.status):detail.vehicleNo?' · '+safeLive(detail.vehicleNo):'';return `<div class="vehicle-item"><div class="vehicle-info"><b>${safeLive(a.driverName||'Driver')} · ${safeLive(labels[a.type]||a.type||'Activity')}</b><div class="plate">${safeLive(a.driverPhone||a.driverUid||'')} ${safeLive(extra)}</div><div class="plate">${safeLive(when)}</div></div><span class="pay-pill ${a.type==='online'?'office':a.type==='offline'?'pending':'driver'}">${safeLive(String(a.type||'activity').replaceAll('_',' ').toUpperCase())}</span></div>`;}).join(''):'<div class="empty-row">अभी कोई Driver Activity दर्ज नहीं है।</div>';
         }
+        function uniqueDriverRecords(){
+          const groups=new Map();
+          allLiveDrivers.forEach(d=>{
+            const phoneKey=String(d.phone||d.phoneNumber||'').replace(/[^0-9]/g,'').slice(-10);
+            const key=phoneKey||('doc:'+d.id);
+            const current=groups.get(key);
+            const score=x=>(x.id===x.uid?100:0)+(x.status==='approved'?10:0)+(x.name?2:0)+(x.vehicleNo?1:0);
+            if(!current||score(d)>score(current))groups.set(key,d);
+          });
+          return [...groups.values()];
+        }
         function renderLiveDrivers(){
-          const pending=allLiveDrivers.filter(d=>(d.status||'pending')==='pending').length;
-          const onlineCount=allLiveDrivers.filter(d=>d.online===true).length;
-          const offlineCount=allLiveDrivers.length-onlineCount;
+          const uniqueDrivers=uniqueDriverRecords();
+          const pending=uniqueDrivers.filter(d=>(d.status||'pending')==='pending').length;
+          const onlineCount=uniqueDrivers.filter(d=>d.online===true).length;
+          const offlineCount=uniqueDrivers.length-onlineCount;
           const badge=$id('driversNav'); if(badge) badge.innerHTML='<i class="fas fa-users"></i> Drivers <span class="badge">'+pending+'</span>';
           const filters=$id('driverStatusFilters');
           if(filters){
-            filters.querySelector('[data-driver-filter="all"]').textContent='All Drivers ('+allLiveDrivers.length+')';
+            filters.querySelector('[data-driver-filter="all"]').textContent='All Drivers ('+uniqueDrivers.length+')';
             filters.querySelector('[data-driver-filter="online"]').textContent='Online ('+onlineCount+')';
             filters.querySelector('[data-driver-filter="offline"]').textContent='Offline ('+offlineCount+')';
             filters.querySelectorAll('[data-driver-filter]').forEach(b=>{
@@ -370,7 +382,7 @@
               b.style.opacity=active?'1':'.68';b.style.outline=active?'2px solid #38bdf8':'none';
             });
           }
-          const shownDrivers=allLiveDrivers.filter(d=>driverStatusFilter==='all'||(driverStatusFilter==='online'?d.online===true:d.online!==true));
+          const shownDrivers=uniqueDrivers.filter(d=>driverStatusFilter==='all'||(driverStatusFilter==='online'?d.online===true:d.online!==true));
           $id('liveDriversList').innerHTML=shownDrivers.length?shownDrivers.map(d=>{
             const status=d.status||'pending';
             const docs=d.documents||{};
