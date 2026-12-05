@@ -282,4 +282,20 @@ function renderCod(docs){let due=0;$("codHistory").innerHTML="";docs.forEach(s=>
 </script>
 
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.error("PWA service worker:",err)));}</script>
+<script>
+// Android/browser Back: return to Driver Home one screen at a time; keep the app session alive.
+(function(){
+ let currentDriverPage='home';
+ const originalShowPage=window.showPage;
+ if(typeof originalShowPage==='function'){
+   window.showPage=function(page){currentDriverPage=page||'home';return originalShowPage.apply(this,arguments);};
+ }
+ function keepDriverOpen(){try{history.pushState({mtDriverBackGuard:true},'',location.href);}catch(e){}}
+ keepDriverOpen();
+ window.addEventListener('popstate',function(){
+   if(currentDriverPage!=='home'&&typeof window.showPage==='function'){window.showPage('home');}
+   keepDriverOpen();
+ });
+})();
+</script>
 </body></html>
