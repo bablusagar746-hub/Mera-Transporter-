@@ -143,8 +143,8 @@ function stopDriverHeartbeat(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth.currentUser&&driverIsOnline)setDriverPresence(true);});
 function renderOnlineControl(){
  const b=$("driverOnlineToggle");if(!b)return;
- b.textContent=driverIsOnline?"● ONLINE · OFFLINE करें":"● OFFLINE · ONLINE हों";
- b.className=driverIsOnline?"full danger":"full green";
+ b.textContent=driverIsOnline?"● ONLINE — OFFLINE करने के लिए दबाएँ":"● OFFLINE — ONLINE करने के लिए दबाएँ";
+ b.className=driverIsOnline?"full green":"full danger";
  const msg=$("driverWorkStatus");if(msg)msg.textContent=driverIsOnline?"आप Online हैं — नई Booking का इंतज़ार करें।":"आप Offline हैं — नई Booking नहीं आएगी।";
 }
 async function toggleDriverOnline(){
