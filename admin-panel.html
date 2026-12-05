@@ -21,6 +21,7 @@
         .sidebar{width:var(--sidebar-w);height:100vh;background:var(--bg-sidebar);border-right:1px solid var(--border);padding:24px 16px;position:fixed;top:0;left:0;display:flex;flex-direction:column;z-index:100;transition:transform .3s ease}
         .sidebar-logo{display:flex;align-items:center;gap:12px;padding:0 12px 32px;font-size:1.25rem;font-weight:700;color:var(--primary);border-bottom:1px solid var(--border);margin-bottom:20px}
         .sidebar-logo i{font-size:1.6rem}
+        .sidebar-logo .brand-motto{display:block;margin-top:5px;font-size:.72rem;font-weight:500;color:#b7c8da;line-height:1.4}
         .nav-item{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:12px;color:var(--text-dim);cursor:pointer;transition:all .25s ease;margin-bottom:4px;font-size:.95rem}
         .nav-item i{width:20px;font-size:1.1rem}.nav-item:hover{background:rgba(255,255,255,.06);color:var(--text)}
         .nav-item.active{background:rgba(56,189,248,.12);color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
@@ -152,7 +153,7 @@ body:not(.auth-ready) #adminLoginGate,body:not(.auth-ready) .sidebar,body:not(.a
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <nav class="sidebar" id="sidebar">
-        <div class="sidebar-logo"><i class="fas fa-truck-fast"></i>Mera Transporter</div>
+        <div class="sidebar-logo"><i class="fas fa-truck-fast"></i><span>Mera Transporter<small class="brand-motto">हर सफ़र आसान, हर चेहरे पर मुस्कान 😊</small></span></div>
         <div class="nav-item active" data-page="dashboard"><i class="fas fa-th-large"></i> Dashboard</div>
         <div class="nav-item" data-page="bookings" id="bookingsNav"><i class="fas fa-calendar-check"></i> Bookings <span class="badge" id="bookingCountBadge">0</span></div>
         <div class="nav-item" data-page="vehicles" id="vehiclesNav"><i class="fas fa-truck"></i> Vehicles</div>
