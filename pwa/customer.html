@@ -310,8 +310,10 @@ function startMyBookings(user){
  if(myBookingUnsub)myBookingUnsub();
  stopCustomerLocationListeners();
  $('myBookings').textContent='Bookings load हो रही हैं…';
- myBookingUnsub=db.collection('bookings').where('customerUid','==',user.uid).onSnapshot(s=>{
-  const arr=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));
+ const mergeCustomerBookingSnapshots=snapshots=>{const unique=new Map();snapshots.forEach(s=>s.docs.forEach(d=>unique.set(d.id,{id:d.id,...d.data()})));return [...unique.values()].sort((x,y)=>(y.createdAt?.seconds||0)-(x.createdAt?.seconds||0));};
+ const customerBookingQueries=[db.collection('bookings').where('customerUid','==',user.uid),db.collection('bookings').where('createdBy','==',user.uid)];
+ let queryUnsubs=[],queryResults=[[],[]],queryReady=[false,false],queryErrors=[];
+ const refreshMergedBookings=()=>{const arr=mergeCustomerBookingSnapshots(queryResults);if(!queryReady.some(Boolean)&&queryErrors.length){$('myBookings').textContent='Bookings load नहीं हुईं: '+queryErrors.join(' • ');return;}
   window.customerBookingsCache=arr;const menuCancel=$('navCancelBooking');if(menuCancel){const hasActiveBooking=arr.some(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));menuCancel.classList.toggle('hidden',!hasActiveBooking);}if(trackingBookingId&&!arr.some(x=>x.id===trackingBookingId))trackingBookingId='';if(!trackingBookingId){const newest=arr.find(x=>['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status));if(newest)trackingBookingId=newest.id;}localStorage.setItem('mtTrackingBookingId',trackingBookingId);const activeDriverIds=new Set(arr.filter(x=>x.driverUid&&['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(x.status)).map(x=>x.driverUid));
   Object.keys(customerLocationUnsubs).forEach(uid=>{if(!activeDriverIds.has(uid)){customerLocationUnsubs[uid]();delete customerLocationUnsubs[uid];}});
   activeDriverIds.forEach(uid=>{if(!customerLocationUnsubs[uid])customerLocationUnsubs[uid]=db.collection('driverLocations').doc(uid).onSnapshot(loc=>{window.customerDriverLocations=window.customerDriverLocations||{};window.customerDriverLocations[uid]=loc.exists?loc.data():null;renderCustomerBookingHistory(arr);},err=>console.warn('Driver location unavailable:',err.message));});
@@ -327,7 +329,9 @@ function startMyBookings(user){
     if(trackingLocUnsub){trackingLocUnsub();trackingLocUnsub=null;}
    }else if(tracked){if(customerCurrentView==='tracking')renderTracking(tracked);}
   }
- },e=>{$('myBookings').textContent='Bookings load nahi hui: '+e.message;});
+ };
+ customerBookingQueries.forEach((query,index)=>{const unsub=query.onSnapshot(s=>{queryResults[index]=s;queryReady[index]=true;refreshMergedBookings();},e=>{queryErrors[index]=e.message;queryReady[index]=true;refreshMergedBookings();});queryUnsubs.push(unsub);});
+ myBookingUnsub=()=>queryUnsubs.forEach(fn=>{try{fn();}catch(e){}});
 }
 function openTracking(id){trackingBookingId=id;localStorage.setItem('mtTrackingBookingId',id);showCustomerView('tracking');db.collection('bookings').doc(id).get().then(s=>{if(s.exists)renderTracking({id:s.id,...s.data()});});}
 function ensureTrackingMap(b){
@@ -434,7 +438,14 @@ function renderTracking(b){
 }
 function renderCustomerBookingHistory(arr){
  if(!arr.length){$('myBookings').textContent='अभी कोई booking नहीं है।';return;}
- $('myBookings').innerHTML=arr.map(b=>{
+ const activeStatuses=['Available','Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'];
+ const groups=[
+  {title:'🟠 चालू / Pending Bookings',items:arr.filter(b=>activeStatuses.includes(b.status))},
+  {title:'🔴 Cancelled Bookings',items:arr.filter(b=>b.status==='Cancelled')},
+  {title:'🟢 Completed Bookings',items:arr.filter(b=>b.status==='Completed')},
+  {title:'📋 अन्य Bookings',items:arr.filter(b=>!activeStatuses.includes(b.status)&&!['Cancelled','Completed'].includes(b.status))}
+ ];
+ const renderBooking=b=>{
   const total=Number(b.customerAmount??b.fare)||0;
   const hasPaymentRecord=b.paymentStatus!=null||b.collectionStatus!=null||b.collectedAmount!=null||b.remainingAmount!=null;
   let collected=Number(b.collectedAmount)||0;
@@ -450,7 +461,8 @@ function renderCustomerBookingHistory(arr){
   const liveLocation=activeDriver&&typeof loc.latitude==='number'&&typeof loc.longitude==='number'?'<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+loc.latitude+','+loc.longitude+'">📍 Driver की Live Location देखें</a>':'';
   const driverSummary=activeDriver?'<div style="margin-top:10px;padding:11px;border:1px solid #cfe1ef;border-radius:11px;background:#f4f9fd"><b>🚚 Driver Details</b><div>नाम: '+safe(b.driverName||'Driver')+'</div><div>मोबाइल: '+(b.driverPhone?'<a href="tel:'+safe(b.driverPhone)+'">📞 '+safe(b.driverPhone)+' कॉल करें</a>':'नंबर अपडेट हो रहा है')+'</div><div>गाड़ी: '+safe(b.driverVehicleType||b.vehicleType||'—')+' • '+safe(b.driverVehicleNo||'नंबर अपडेट हो रहा है')+'</div>'+liveLocation+'</div>':'';
   return '<div class="historyItem"><div style="display:flex;justify-content:space-between;gap:8px"><b>Booking #'+safe(b.bookingNo||b.id.slice(0,7))+'</b><span class="pill">'+safe(b.status||'Pending')+'</span></div><div>'+safe(b.pickup)+' → '+safe(b.drop)+'</div><div>'+safe(b.vehicleType)+' • '+safe(b.distance)+' km • <b>'+rupees(total)+'</b></div><div class="muted">Receiver: '+safe(b.receiverName||'—')+' • '+safe(b.receiverPhone||'—')+'</div>'+driverSummary+'<div style="margin-top:7px"><b>Payment: '+safe(paymentLabel)+'</b></div><div class="grid" style="margin-top:7px"><div style="background:#eaf8f1;border-radius:9px;padding:9px"><div class="hint">Collected Amount</div><b style="color:#087d5b">'+rupees(collected)+'</b></div><div style="background:#fff5e8;border-radius:9px;padding:9px"><div class="hint">Pending Amount*</div><b style="color:#9a5a08">'+rupees(remaining)+'</b></div></div><div class="hint">Payment Mode: '+safe(b.paymentMode||'Not set')+'</div>'+verifyNote+cancelAction+'</div>';
- }).join('')+'<div class="hint" style="margin-top:8px">* Pending Amount सिस्टम में दर्ज रिकॉर्ड के अनुसार है।</div>';
+ };
+ $('myBookings').innerHTML=groups.filter(g=>g.items.length).map(g=>'<section style="margin:14px 0 20px"><h3 style="font-size:15px;color:#173f5b;margin:8px 0;padding:10px;background:#eef6fc;border-radius:10px">'+g.title+' <span style="float:right">'+g.items.length+'</span></h3>'+g.items.map(renderBooking).join('')+'</section>').join('')+'<div class="hint" style="margin-top:8px">* Pending Amount सिस्टम में दर्ज रिकॉर्ड के अनुसार है। सभी चालू, Cancelled और Completed बुकिंग यहाँ दिखाई जाएँगी।</div>';
 }
 async function sendCustomerOtp(p){
  try{
