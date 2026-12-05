@@ -100,7 +100,7 @@ textarea{min-height:78px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f",measurementId:"G-45GVXXDK1Q"};
-let auth,db,recaptcha,confirmationResult,currentUser,pendingCustomerPhone='',vehicleType='EV Loader',myBookingUnsub=null,customerProfileName='';let trackingBookingId=localStorage.getItem('mtTrackingBookingId')||'',trackingMap=null,driverMarker=null,pickupMarker=null,dropMarker=null,driverRouteLine=null,trackingLocUnsub=null,etaRequest=0;
+let auth,db,recaptcha,confirmationResult,currentUser,pendingCustomerPhone='',vehicleType='EV Loader',myBookingUnsub=null,customerProfileName='';let trackingBookingId=localStorage.getItem('mtTrackingBookingId')||'',trackingMap=null,driverMarker=null,pickupMarker=null,dropMarker=null,driverRouteLine=null,trackingLocUnsub=null,etaRequest=0;let lastTrackingFix=null,lastTrackingHeading=90;
 const $=id=>document.getElementById(id);const phone10=v=>String(v||'').replace(/\D/g,'').slice(-10);const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const rupees=v=>'₹'+(Number(v)||0).toLocaleString('en-IN');
 function showMsg(id,msg,type='ok'){const e=$(id);e.textContent=msg;e.className='notice '+(type==='err'?'err':'ok');}
 function hideMsg(id){$(id).className='notice';}
@@ -350,11 +350,32 @@ function trackingTarget(b){
  const lat=delivery?b.dropLat:b.pickupLat,lon=delivery?b.dropLon:b.pickupLon;
  return {delivery,lat:Number(lat),lon:Number(lon),label:delivery?'Receiver / Drop Location':'Pickup Location'};
 }
+function customerTruckHeading(b,loc){
+ const raw=loc?.heading,speed=Number(loc?.speed);
+ let heading=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))&&(!Number.isFinite(speed)||speed>0.45)?((Number(raw)%360)+360)%360:null;
+ const lat=Number(loc?.latitude),lon=Number(loc?.longitude);
+ if(Number.isFinite(lat)&&Number.isFinite(lon)){
+  if(lastTrackingFix&&lastTrackingFix.bookingId===b.id){
+   const rad=Math.PI/180,dLat=(lat-lastTrackingFix.lat)*rad,dLon=(lon-lastTrackingFix.lon)*rad;
+   const a=Math.sin(dLat/2)**2+Math.cos(lastTrackingFix.lat*rad)*Math.cos(lat*rad)*Math.sin(dLon/2)**2;
+   const distance=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+   if(distance>3){
+    const y=Math.sin(dLon)*Math.cos(lat*rad);
+    const x=Math.cos(lastTrackingFix.lat*rad)*Math.sin(lat*rad)-Math.sin(lastTrackingFix.lat*rad)*Math.cos(lat*rad)*Math.cos(dLon);
+    if(heading===null)heading=(Math.atan2(y,x)*180/Math.PI+360)%360;
+   }
+  }else{lastTrackingHeading=90;}
+  lastTrackingFix={bookingId:b.id,lat,lon};
+ }
+ if(heading!==null)lastTrackingHeading=heading;
+ return lastTrackingHeading;
+}
 async function updateTrackingLocation(b,loc){
  ensureTrackingMap(b);if(!trackingMap)return;
  const target=trackingTarget(b);
- const heading=Number.isFinite(Number(loc?.heading))?Number(loc.heading):0;
- const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+heading+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
+ const heading=customerTruckHeading(b,loc);
+ // Truck emoji faces east by default; Leaflet heading is clockwise from north.
+ const vehicleIcon=L.divIcon({className:'',html:'<div class="vehicle-marker"><span style="transform:rotate('+(heading-90)+'deg)">🚚</span></div>',iconSize:[42,42],iconAnchor:[21,21]});
  if(b.status==='Completed'&&Number.isFinite(target.lat)&&Number.isFinite(target.lon)){
   const destination=[target.lat,target.lon];
   if(!driverMarker)driverMarker=L.marker(destination,{icon:vehicleIcon,zIndexOffset:1400}).addTo(trackingMap).bindPopup('✓ Truck Receiver के स्थान पर पहुँच गया');
