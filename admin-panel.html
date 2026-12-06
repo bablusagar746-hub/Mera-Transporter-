@@ -327,6 +327,12 @@ input::placeholder,textarea::placeholder{color:#8798a8}
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="all-drivers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(234,179,8,.12);color:var(--warning);"><i class="fas fa-id-card"></i></div><div class="label">Total Drivers</div><div class="value" id="homeTotalDrivers">0</div><div class="change">All registered drivers</div></div>
                 <div class="glass stat-card revenue-stat-card dashboard-counter-card" id="homeRevenueCard" data-counter-action="revenue" role="button" tabindex="0" style="height:190px!important;min-height:190px!important;max-height:190px!important;box-sizing:border-box!important;align-self:start!important;overflow:hidden!important;"><div class="revenue-card-top"><div class="revenue-card-icon"><i class="fas fa-wallet"></i></div><span class="revenue-live-pill"><span></span> TODAY</span></div><div class="revenue-card-label">आज की जमा कमाई</div><div class="revenue-card-amount" id="homeDailyRevenue">₹0</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;position:relative;z-index:1;font-size:.68rem;color:#ddd6fe"><div>कुल Collected<br><b id="homeTotalCollected">₹0</b></div><div>Payment Pending<br><b id="homePendingAmount">₹0</b></div><div>Driver के पास COD<br><b id="homeWithDriverAmount">₹0</b></div><div>Office जमा<br><b id="homeOfficeAmount">₹0</b></div></div><div class="revenue-card-footer"><span><i class="fas fa-check-circle"></i> Completed trips</span><b id="homeDailyCompletedCount">0</b></div><div class="revenue-card-glow"></div></div>
             </div>
+            <section class="glass" id="testDataResetPanel" style="margin:14px 0;padding:16px;border:1px solid #f0b7b7">
+              <h3 style="margin:0 0 6px;color:#b42336"><i class="fas fa-broom"></i> Test Data Reset</h3>
+              <p style="margin:0 0 12px;font-size:.82rem;color:var(--muted)">सिर्फ पुरानी Bookings, COD Collection और Driver Trip Payment History साफ होगी। Drivers, approvals, customers, vehicles, login, settings, locations और अलग Payments रिकॉर्ड सुरक्षित रहेंगे।</p>
+              <button type="button" class="pay-btn danger" id="runTestDataReset" style="background:#b42336;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:800">पुराना Test Data साफ करें</button>
+              <div id="testDataResetStatus" role="status" style="font-size:.78rem;margin-top:8px"></div>
+            </section>
             <section class="glass home-live-preview" id="homeLivePreview">
                 <div class="home-live-preview-head"><div><span class="home-live-kicker"><span></span> LIVE FLEET</span><h2><i class="fas fa-truck-fast"></i> Live Vehicle Tracking</h2><p>अभी चल रही गाड़ी की live location और सफर देखें</p></div><button type="button" class="home-live-open" id="openFullLiveTracking">पूरा Map <i class="fas fa-arrow-right"></i></button></div>
                 <div class="home-live-preview-body"><div id="homeLiveMap" class="home-live-map"></div><div id="homeLiveDriverDetails" class="home-live-driver-details"><div class="empty-row">Live driver location का इंतज़ार है…</div></div></div>
@@ -400,6 +406,37 @@ input::placeholder,textarea::placeholder{color:#8798a8}
         function openAdmin(){document.body.classList.add('admin-authenticated');$id('adminLoginGate').style.display='none';}
         function closeAdmin(){document.body.classList.remove('admin-authenticated');$id('adminLoginGate').style.display='grid';}
         async function verifyAdmin(user){const s=await db.collection('users').doc(user.uid).get();return s.exists&&s.data().role==='admin';}
+        async function clearTestCollection(name){
+          let deleted=0;
+          while(true){
+            const snap=await db.collection(name).limit(450).get();
+            if(snap.empty)break;
+            const batch=db.batch();
+            snap.docs.forEach(d=>batch.delete(d.ref));
+            await batch.commit();
+            deleted+=snap.size;
+          }
+          return deleted;
+        }
+        async function runTestDataReset(){
+          const button=$id('runTestDataReset'),status=$id('testDataResetStatus');
+          if(!adminUser||!(await verifyAdmin(adminUser))){alert('केवल Admin Login से यह काम हो सकता है।');return;}
+          if(!confirm('सिर्फ Bookings, COD Collection और Driver Trip Payment History के सभी पुराने records स्थायी रूप से हटेंगे। Drivers, Customers, Vehicles, Login, Settings और अलग Payments रिकॉर्ड नहीं हटेंगे। आगे बढ़ें?'))return;
+          if(prompt('पुष्टि के लिए बिल्कुल यही लिखें: RESET TEST DATA')!=='RESET TEST DATA'){alert('Reset रद्द कर दिया गया।');return;}
+          button.disabled=true;status.textContent='Test records साफ हो रहे हैं…';
+          const totals={bookings:0,codCollections:0,driverPayments:0};
+          try{
+            for(const name of Object.keys(totals)){
+              status.textContent=name+' साफ हो रहा है…';
+              totals[name]=await clearTestCollection(name);
+            }
+            status.textContent='पूरा हुआ — Bookings: '+totals.bookings+', COD: '+totals.codCollections+', Driver Trip Payments: '+totals.driverPayments;
+            alert('Test data साफ हो गया।\nBookings: '+totals.bookings+'\nCOD: '+totals.codCollections+'\nDriver Trip Payments: '+totals.driverPayments+'\n\nबाकी profiles, drivers, vehicles और settings सुरक्षित हैं।');
+          }catch(err){
+            status.textContent='Reset बीच में रुक गया: '+err.message+' — कुछ records पहले delete हो चुके हो सकते हैं।';
+            alert('Reset पूरा नहीं हो पाया: '+err.message+'\nअब तक: '+JSON.stringify(totals));
+          }finally{button.disabled=false;}
+        }
         async function startAdminLive(){
           if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCustomers)stopCustomers();if(stopCod)stopCod();if(stopDriverActivities)stopDriverActivities();
           stopBookings=db.collection('bookings').orderBy('createdAt','desc').onSnapshot(s=>{allLiveBookings=s.docs.map(d=>({id:d.id,...d.data()}));renderLiveBookings();updateLiveStats();},e=>console.error('Bookings listener',e));
@@ -744,6 +781,7 @@ function liveTruckIcon(d){
         $id('adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();$id('adminLoginBtn').disabled=true;loginMsg('Login ho raha hai…');try{const cred=await auth.signInWithEmailAndPassword($id('adminEmail').value.trim(),$id('adminPassword').value);if(!(await verifyAdmin(cred.user))){await auth.signOut();throw new Error('Is Firebase user ko abhi Admin role nahi diya gaya. Setup guide mein diye gaye users/{UID} steps follow karein.');}adminUser=cred.user;openAdmin();startAdminLive();}catch(err){loginMsg(err.message||'Login failed');}finally{$id('adminLoginBtn').disabled=false;}});
         $id('adminResetBtn').addEventListener('click',async()=>{const email=$id('adminEmail').value.trim();if(!email){loginMsg('Pehle Admin email bharein.');return;}try{await auth.sendPasswordResetEmail(email);loginMsg('Password reset link email par bhej diya gaya.');}catch(e){loginMsg(e.message);}});
         $id('adminLogout').addEventListener('click',()=>auth.signOut());
+        $id('runTestDataReset').addEventListener('click',runTestDataReset);
         auth.onAuthStateChanged(async user=>{if(!user){document.body.classList.add('auth-ready');adminUser=null;if(stopBookings)stopBookings();if(stopPayments)stopPayments();if(stopDrivers)stopDrivers();if(stopCod)stopCod();closeAdmin();return;}try{if(await verifyAdmin(user)){adminUser=user;openAdmin();startAdminLive();}else{await auth.signOut();closeAdmin();loginMsg('Is account ko Admin permission nahi hai.');}}catch(e){await auth.signOut();loginMsg('Admin profile read nahi hua: '+e.message);}finally{document.body.classList.add('auth-ready');}});
 
         // Original dashboard behaviour
