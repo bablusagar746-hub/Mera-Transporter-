@@ -255,17 +255,6 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 
         <!-- Payment & COD management added without replacing dashboard -->
         <section class="payment-section" id="paymentsPage">
-            <div class="glass">
-                <div class="payment-toolbar"><div><h2 style="font-size:1.2rem;">Payment Management</h2><p class="text-dim" style="font-size:.8rem;margin-top:5px;">Online, COD Cash aur COD UPI ka collection record</p></div><button class="pay-btn secondary" id="exportPayments"><i class="fas fa-download"></i> Export CSV</button></div>
-                <div class="payment-grid">
-                    <div class="glass payment-stat"><div class="label">Total Customer Collection</div><div class="value" id="pTotal">₹0</div></div>
-                    <div class="glass payment-stat"><div class="label">Online Received</div><div class="value" id="pOnline">₹0</div></div>
-                    <div class="glass payment-stat"><div class="label">COD Pending</div><div class="value" id="pPending">₹0</div></div>
-                    <div class="glass payment-stat"><div class="label">Driver ke paas COD</div><div class="value" id="pDriver">₹0</div></div>
-                    <div class="glass payment-stat"><div class="label">Office Deposited</div><div class="value" id="pOffice">₹0</div></div>
-                    <div class="glass payment-stat"><div class="label">Total COD Outstanding</div><div class="value" id="pOutstanding">₹0</div></div>
-                </div>
-            </div>
             <div class="glass" style="margin-top:18px;padding:18px;">
               <div class="payment-toolbar"><div><h3 class="fw-600">Live COD Collection Ledger</h3><p class="text-dim" style="font-size:.8rem">Driver द्वारा collect की गई Customer रकम और Office जमा स्थिति</p></div><button class="pay-btn secondary" id="refreshCodLedger">Refresh COD</button></div>
               <div class="payment-grid" style="margin:12px 0"><div class="glass payment-stat"><div class="label">Customer से बाकी</div><div class="value" id="codDueTotal">₹0</div></div><div class="glass payment-stat"><div class="label">Driver के पास</div><div class="value" id="codWithDriverTotal">₹0</div></div><div class="glass payment-stat"><div class="label">Office में जमा</div><div class="value" id="codOfficeTotal">₹0</div></div></div>
@@ -649,18 +638,17 @@ function liveTruckIcon(d){
         const statusName=s=>({pending:'Pending',driver:'Driver Received',office:'Office Deposited',paid:'Online Received'}[s]||s);
         function renderPayments(){
           const cod=payments.filter(p=>p.method!=='online');const sum=a=>a.reduce((n,p)=>n+Number(p.amount||0),0);
-          $id('pTotal').textContent=money(sum(payments.filter(p=>p.status==='office'||p.status==='paid')));
-          $id('pOnline').textContent=money(sum(payments.filter(p=>p.method==='online'&&p.status==='paid')));
-          $id('pPending').textContent=money(sum(cod.filter(p=>p.status==='pending')));
-          $id('pDriver').textContent=money(sum(cod.filter(p=>p.status==='driver')));
-          $id('pOffice').textContent=money(sum(cod.filter(p=>p.status==='office')));
-          $id('pOutstanding').textContent=money(sum(cod.filter(p=>p.status==='pending'||p.status==='driver')));
+
+
+
+
+
+
           const filter=$id('paymentFilter').value,rows=payments.filter(p=>filter==='all'||p.status===filter),body=$id('paymentRows');
           if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty-row">Is filter mein transaction nahi hai.</td></tr>';return;}
           body.innerHTML=rows.map(p=>{const badge=p.status==='pending'?'pending':p.status==='driver'?'driver':p.status==='office'?'office':'online';let actions='';if(p.status==='pending'&&p.method!=='online')actions=`<button class="pay-btn secondary" data-action="driver" data-id="${safeLive(p.id)}">Driver Received</button>`;if(p.status==='driver')actions=`<button class="pay-btn success" data-action="office" data-id="${safeLive(p.id)}">Office Deposited</button>`;if(p.status==='pending'&&p.method==='online')actions='<span class="text-dim">Gateway verification pending</span>';return `<tr><td>#${safeLive(p.booking)}</td><td>${safeLive(p.customer)}</td><td>${money(p.amount)}</td><td>${methodName(p.method)}</td><td><span class="pay-pill ${badge}">${statusName(p.status)}</span></td><td><div class="pay-actions">${actions||'—'}</div></td></tr>`;}).join('');
         }
         $id('paymentRows').addEventListener('click',async e=>{const btn=e.target.closest('button[data-action]');if(!btn)return;const p=payments.find(x=>x.id===btn.dataset.id);if(!p)return;let status=p.status;if(btn.dataset.action==='driver'&&status==='pending'&&p.method!=='online')status='driver';if(btn.dataset.action==='office'&&status==='driver')status='office';try{await db.collection('payments').doc(p.id).update({status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:adminUser.uid});}catch(err){alert('Update nahi hua: '+err.message);}});
-        $id('exportPayments').addEventListener('click',()=>{const lines=[['Booking ID','Customer','Amount INR','Method','Status'],...payments.map(p=>[p.booking,p.customer,p.amount,methodName(p.method),statusName(p.status)])];const csv=lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mera-transporter-payments.csv';a.click();URL.revokeObjectURL(url);});
 
 
     // Android/browser Back: return to the dashboard first; never reload or close the admin panel.
