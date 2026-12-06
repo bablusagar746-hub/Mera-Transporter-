@@ -1,4 +1,4 @@
-const CACHE_NAME = "mera-transporter-pwa-shell-v11";
+const CACHE_NAME = "mera-transporter-pwa-shell-v12";
 const SHELL = ["./index.html","./customer.html","./driver.html","./admin.html","./manifest.webmanifest","./customer.webmanifest","./driver.webmanifest","./icons/mt-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
