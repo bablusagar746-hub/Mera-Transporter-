@@ -688,17 +688,24 @@ function liveTruckIcon(d){
           return Number.isFinite(t)&&(Date.now()-t)<=90000;
         }
         function uniqueDriverRecords(){
-          const groups=new Map();
-          allLiveDrivers.forEach(d=>{
-            const phoneKey=String(d.phone||d.phoneNumber||'').replace(/[^0-9]/g,'').slice(-10);
-            const key=phoneKey||('doc:'+d.id);
-            if(!groups.has(key))groups.set(key,[]);
-            groups.get(key).push(d);
+          const parent=allLiveDrivers.map((_,i)=>i);
+          const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+          const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a;};
+          const owner=new Map();
+          allLiveDrivers.forEach((d,i)=>{
+            const phone=String(d.phone||d.phoneNumber||'').replace(/[^0-9]/g,'').slice(-10);
+            const keys=[
+              phone?'phone:'+phone:'',
+              d.uid?'uid:'+String(d.uid).trim().toLowerCase():'',
+              d.licenseNo?'license:'+String(d.licenseNo).replace(/[^a-z0-9]/gi,'').toLowerCase():'',
+              d.vehicleNo?'vehicle:'+String(d.vehicleNo).replace(/[^a-z0-9]/gi,'').toLowerCase():''
+            ].filter(Boolean);
+            keys.forEach(key=>{if(owner.has(key))join(i,owner.get(key));else owner.set(key,i);});
           });
+          const groups=new Map();
+          allLiveDrivers.forEach((d,i)=>{const root=find(i);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(d);});
           return [...groups.values()].map(records=>{
-            // Keep the canonical profile record, but take online state from the
-            // most recently updated presence record for this same phone.
-            const score=x=>(x.id===x.uid?100:0)+(x.status==='approved'?10:0)+(x.name?2:0)+(x.vehicleNo?1:0);
+            const score=x=>(x.id===x.uid?100:0)+(x.status==='approved'?10:0)+(x.name?2:0)+(x.vehicleNo?1:0)+(x.phone||x.phoneNumber?1:0);
             const profile=records.reduce((best,x)=>!best||score(x)>score(best)?x:best,null);
             const stamp=x=>{
               const v=x.heartbeatAt||x.onlineUpdatedAt||x.updatedAt;
