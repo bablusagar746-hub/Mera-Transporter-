@@ -329,7 +329,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
             </div>
             <section class="glass" id="testDataResetPanel" style="margin:14px 0;padding:16px;border:1px solid #f0b7b7">
               <h3 style="margin:0 0 6px;color:#b42336"><i class="fas fa-broom"></i> Test Data Reset</h3>
-              <p style="margin:0 0 12px;font-size:.82rem;color:var(--muted)">सिर्फ पुरानी Bookings, COD Collection और Driver Trip Payment History साफ होगी। Drivers, approvals, customers, vehicles, login, settings, locations और अलग Payments रिकॉर्ड सुरक्षित रहेंगे।</p>
+              <p style="margin:0 0 12px;font-size:.82rem;color:var(--muted)">Customer और Driver दोनों की पुरानी Booking History/Trips, COD Collection और Driver Payment History साफ होगी। Drivers, approvals, customers, vehicles, login, settings, locations और अलग Payments रिकॉर्ड सुरक्षित रहेंगे।</p>
               <button type="button" class="pay-btn danger" id="runTestDataReset" style="background:#b42336;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:800">पुराना Test Data साफ करें</button>
               <div id="testDataResetStatus" role="status" style="font-size:.78rem;margin-top:8px"></div>
             </section>
@@ -421,8 +421,8 @@ input::placeholder,textarea::placeholder{color:#8798a8}
         async function runTestDataReset(){
           const button=$id('runTestDataReset'),status=$id('testDataResetStatus');
           if(!adminUser||!(await verifyAdmin(adminUser))){alert('केवल Admin Login से यह काम हो सकता है।');return;}
-          if(!confirm('सिर्फ Bookings, COD Collection और Driver Trip Payment History के सभी पुराने records स्थायी रूप से हटेंगे। Drivers, Customers, Vehicles, Login, Settings और अलग Payments रिकॉर्ड नहीं हटेंगे। आगे बढ़ें?'))return;
-          if(!confirm('आखिरी पुष्टि: क्या आप सच में सभी पुराने test Bookings, COD Collections और Driver Trip Payment History हमेशा के लिए हटाना चाहते हैं? बाकी data सुरक्षित रहेगा।')){alert('Reset रद्द कर दिया गया।');return;}
+          if(!confirm('Customer और Driver की पुरानी Booking History/Trips, COD Collection और Driver Payment History के सभी पुराने records स्थायी रूप से हटेंगे। Drivers, Customers, Vehicles, Login, Settings और अलग Payments रिकॉर्ड नहीं हटेंगे। आगे बढ़ें?'))return;
+          if(!confirm('आखिरी पुष्टि: Customer और Driver की पुरानी Booking History/Trips, COD Collections और Driver Payment History हमेशा के लिए हटेंगी। Driver Profiles, approvals, activity logs और बाकी data सुरक्षित रहेंगे। जारी रखें?')){alert('Reset रद्द कर दिया गया।');return;}
           button.disabled=true;status.textContent='Test records साफ हो रहे हैं…';
           const totals={bookings:0,codCollections:0,driverPayments:0};
           try{
@@ -430,8 +430,8 @@ input::placeholder,textarea::placeholder{color:#8798a8}
               status.textContent=name+' साफ हो रहा है…';
               totals[name]=await clearTestCollection(name);
             }
-            status.textContent='पूरा हुआ — Bookings: '+totals.bookings+', COD: '+totals.codCollections+', Driver Trip Payments: '+totals.driverPayments;
-            alert('Test data साफ हो गया।\nBookings: '+totals.bookings+'\nCOD: '+totals.codCollections+'\nDriver Trip Payments: '+totals.driverPayments+'\n\nबाकी profiles, drivers, vehicles और settings सुरक्षित हैं।');
+            status.textContent='पूरा हुआ — Customer/Driver Booking History और Trips: '+totals.bookings+', COD: '+totals.codCollections+', Driver Payment History: '+totals.driverPayments;
+            alert('Test data साफ हो गया।\nCustomer/Driver Booking History और Trips: '+totals.bookings+'\nCOD: '+totals.codCollections+'\nDriver Payment History: '+totals.driverPayments+'\n\nबाकी profiles, drivers, vehicles और settings सुरक्षित हैं।');
           }catch(err){
             status.textContent='Reset बीच में रुक गया: '+err.message+' — कुछ records पहले delete हो चुके हो सकते हैं।';
             alert('Reset पूरा नहीं हो पाया: '+err.message+'\nअब तक: '+JSON.stringify(totals));
