@@ -224,6 +224,12 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 #homeStatsGrid #homeRevenueCard .revenue-card-footer b{color:#172b3d!important}
 #homeStatsGrid #homeRevenueCard .revenue-card-glow{display:none!important}
 
+/* Fix dashboard grid track: every stat tile gets one equal-height row */
+#homeStatsGrid{grid-auto-rows:224px!important;align-items:stretch!important}
+#homeStatsGrid>.stat-card{height:224px!important;min-height:0!important;max-height:224px!important;box-sizing:border-box!important;align-self:stretch!important}
+#homeStatsGrid>#homeRevenueCard{grid-row:auto!important;grid-column:auto!important;height:224px!important;min-height:0!important;max-height:224px!important;overflow:hidden!important}
+
+
 /* Keep revenue tile the same compact height as neighboring dashboard tiles */
 #homeStatsGrid #homeRevenueCard{
  height:224px!important;min-height:224px!important;max-height:224px!important;
