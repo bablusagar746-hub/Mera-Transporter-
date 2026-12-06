@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}
 .notice{padding:12px;border-radius:11px;background:#172d44;color:#c5d9ec;font-size:13px;line-height:1.5}.success{background:#10392f;color:#9aefce}.warning{background:#453717;color:#ffe09a}.error{background:#48212d;color:#ffb6c1}
 hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:center;padding:22px 10px;color:var(--muted)}
 .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#174b78;font-size:24px;flex:0 0 auto}
-#recaptcha-container{margin-top:10px;overflow:hidden}
+#recaptcha-container{display:block;min-height:78px;margin:12px 0;overflow:visible;position:relative}#recaptcha-container iframe{max-width:100%}
 
 body:not(.auth-ready) #login,body:not(.auth-ready) #app,body:not(.auth-ready) #bottomNav{display:none!important}#authBoot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#071321;color:#f4f8ff;font:600 15px system-ui}body.auth-ready #authBoot{display:none}
 </style>
@@ -298,7 +298,7 @@ async function sendDriverOtp(phone){
  try{
   message("loginMsg","सुरक्षा जाँच पूरी हुई। OTP भेजा जा रहा है…");
   confirmation=await signInWithPhoneNumber(auth,phone,recaptcha);
-  message("loginMsg","OTP SMS भेज दिया गया है।","success");
+  message("loginMsg","OTP SMS भेज दिया गया है।","success");$("verifyOtp").disabled=false;
  }catch(e){
   console.error("Driver OTP send error:",e);
   const reasons={
@@ -313,22 +313,27 @@ async function sendDriverOtp(phone){
   try{if(recaptcha){recaptcha.clear();recaptcha=null;}}catch(_){}
  }
 }
+$("verifyOtp").disabled=true;
 $("sendOtp").onclick=async()=>{
  try{
   const n=normalizePhone($("phone").value);
   if(!/^\+91[6-9]\d{9}$/.test(n))throw Error("सही 10 अंकों का भारतीय मोबाइल नंबर +91 सहित भरें");
   $("phone").value=n;localStorage.removeItem(PHONE_KEY);
+  $("verifyOtp").disabled=true;
+  $("otp").value="";
+  message("loginMsg","reCAPTCHA लोड हो रहा है…");
   if(recaptcha){try{recaptcha.clear();}catch(_){}recaptcha=null;}
-  message("loginMsg","नीचे reCAPTCHA सुरक्षा जाँच पूरी करें। जाँच पूरी होते ही OTP भेजा जाएगा।");
+  $("recaptcha-container").innerHTML="";
   recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{
    size:"normal",
    callback:()=>sendDriverOtp(n),
-   "expired-callback":()=>message("loginMsg","सुरक्षा जाँच समाप्त हो गई। Checkbox फिर से चुनें।","error")
+   "expired-callback":()=>message("loginMsg","reCAPTCHA समाप्त हो गया। Checkbox फिर से चुनें।","error")
   });
   await recaptcha.render();
+  message("loginMsg","अब ऊपर reCAPTCHA checkbox पूरा करें।");
  }catch(e){
-  console.error("Driver reCAPTCHA setup error:",e);
-  message("loginMsg","सुरक्षा जाँच शुरू नहीं हुई: "+(e.message||"पेज Refresh करके फिर कोशिश करें।"),"error");
+  console.error("Driver reCAPTCHA render error:",e);
+  message("loginMsg","reCAPTCHA लोड नहीं हुआ: "+(e.code?e.code+" — ":"")+(e.message||"पेज Refresh करके फिर कोशिश करें।"),"error");
   try{if(recaptcha){recaptcha.clear();recaptcha=null;}}catch(_){}
  }
 };
