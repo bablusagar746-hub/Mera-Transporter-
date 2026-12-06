@@ -144,6 +144,40 @@
         .live-action{background:#0b1b2d;color:#e5f3ff;border:1px solid #28435f;border-radius:8px;padding:7px 9px;margin:3px;cursor:pointer}
     
 body:not(.auth-ready) #adminLoginGate,body:not(.auth-ready) .sidebar,body:not(.auth-ready) .main,body:not(.auth-ready) .mobile-header,body:not(.auth-ready) .bottom-nav{display:none!important}#authBoot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b1120;color:#f1f5f9;font:600 15px system-ui}body.auth-ready #authBoot{display:none}
+
+/* Light theme override: retain dashboard structure and accent colors */
+:root{--bg-deep:#f3f6fa;--bg-card:#ffffff;--bg-sidebar:#ffffff;--primary:#0879bd;--primary-glow:rgba(8,121,189,.12);--text:#172b3d;--text-dim:#5e7184;--border:#d9e2ea;--success:#168653;--warning:#a66a00;--danger:#c33d4c}
+body{background:#f3f6fa!important;color:#172b3d!important}
+.sidebar,.mobile-header,.bottom-nav{background:#fff!important;color:#172b3d!important;border-color:#d9e2ea!important;box-shadow:0 4px 18px #19344d0c}
+.sidebar-logo,.topbar h1,.nav-item,.nav-item:hover,.hamburger{color:#17344e}
+.nav-item:hover{background:#edf4fa!important}
+.nav-item.active{background:#e7f3fc!important;color:#0879bd!important}
+.nav-item .badge{color:#fff!important}
+.main{background:#f3f6fa}
+.glass,.stat-card,.dashboard-report-panels>.glass,.home-live-preview,.tracking-map-shell,.tracking-list-shell,.tracking-stat,.payment-stat{background:#fff!important;color:#172b3d!important;border-color:#d9e2ea!important;box-shadow:0 5px 18px #19344d0b}
+h1,h2,h3,h4,p,td,th,.home-live-driver-details .home-driver-name,.tracking-head h2{color:#20384d}
+.text-dim,.home-live-driver-details .home-driver-sub,.home-live-preview-head p,.topbar-right .date,.tracking-head p,.tracking-stat small,.empty-row{color:#607487!important}
+table{color:#20384d}
+thead th,tbody td{border-color:#e0e7ee!important}
+input,select,textarea,.payment-form input,.payment-form select,.payment-toolbar select{background:#fff!important;color:#20384d!important;border-color:#cbd7e1!important}
+input::placeholder,textarea::placeholder{color:#8798a8}
+#adminLoginGate .login-card{background:#fff!important;color:#20384d!important;border-color:#d9e2ea!important;box-shadow:0 15px 45px #19344d18!important}
+#adminLoginGate h2,#adminLoginGate label{color:#20384d!important}
+#adminLoginGate input{background:#fff!important;color:#20384d!important;border-color:#cbd7e1!important}
+#adminLoginGate .link{color:#0879bd!important}
+#authBoot{background:#f3f6fa!important;color:#17344e!important}
+.home-live-map,#realDriverMap,.tracking-map{background:#e8eef4!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff!important;color:#20384d!important}
+.leaflet-control-zoom a{background:#fff!important;color:#17618e!important;border-color:#cbd7e1!important}
+.leaflet-control-attribution{background:#ffffffdf!important;color:#52697d!important}
+.track-driver-row{border-color:#e1e8ef!important}
+.tracking-stat{background:#f5f8fb!important}
+.tracking-stat-icon{background:#e5f3fc!important;color:#0879bd!important}
+.tracking-stat-icon.green{background:#e5f6ed!important;color:#168653!important}
+.tracking-map-foot{color:#607487!important}
+.payment-form input,.payment-form select,.payment-toolbar select{background:#fff!important;color:#20384d!important}
+.live-action{background:#eaf3fa!important;color:#21435e!important;border-color:#cbdce9!important}
+
 </style>
 </head>
 <body><div id="authBoot">Mera Transporter — Admin Account जाँचा जा रहा है…</div>
