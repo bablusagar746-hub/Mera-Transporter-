@@ -21,7 +21,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel2);padding:13px;border:1px solid var(--line);border-radius:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{display:block;font-size:23px;margin-top:5px}
 .pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:800;background:#1b3b5c;color:#bce5ff}.pill.green{background:#123f35;color:#8ef0c6}.pill.yellow{background:#493a18;color:#ffdb7e}
 .hidden{display:none!important}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 8px}.tabs button{white-space:nowrap;background:#1d3550}.tabs button.active{background:var(--blue)}
-.offer-card{border:1px solid #3b82f6;background:linear-gradient(145deg,#eaf4ff,#fff);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #18365318}.offer-pulse{font-size:34px;text-align:center;animation:offerPulse 1s infinite}.offer-slider{display:block;width:82%;max-width:300px;height:36px;margin:8px auto;accent-color:#16ae78;touch-action:pan-y}.offer-slider::-webkit-slider-thumb{width:22px;height:22px}.offer-slider::-moz-range-thumb{width:22px;height:22px}.offer-slide-label{text-align:center;font-weight:850;color:#087b50;margin:8px 0}@keyframes offerPulse{50%{transform:scale(1.08);opacity:.7}}.booking{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}.booking-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.booking strong{font-size:16px}.booking p{margin:8px 0;color:#c4d1df;line-height:1.45}.booking .muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:105px}
+.offer-card{border:1px solid #3b82f6;background:linear-gradient(145deg,#eaf4ff,#fff);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #18365318}.offer-pulse{font-size:34px;text-align:center;animation:offerPulse 1s infinite}.offer-slider{display:block;width:62%;max-width:220px;height:28px;margin:8px auto;accent-color:#16ae78;touch-action:pan-y}.offer-slider::-webkit-slider-thumb{width:20px;height:20px}.offer-slider::-moz-range-thumb{width:20px;height:20px}.offer-slide-label{text-align:center;font-weight:850;color:#087b50;margin:8px 0}@keyframes offerPulse{50%{transform:scale(1.08);opacity:.7}}.booking{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}.booking-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.booking strong{font-size:16px}.booking p{margin:8px 0;color:#c4d1df;line-height:1.45}.booking .muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:105px}
 .bottom{position:fixed;bottom:0;left:0;right:0;z-index:8;background:#0c1a2b;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom))}
 .bottom button{background:transparent;color:#9fb1c6;padding:7px 2px;font-size:11px}.bottom button.active{color:#42c6ef}.bottom span{display:block;font-size:19px;margin-bottom:3px}
 .online-switch{position:relative;display:inline-block;width:58px;height:32px;flex:0 0 auto}.online-switch input{opacity:0;width:0;height:0}.online-slider{position:absolute;inset:0;cursor:pointer;background:#b83245;border:1px solid #ff7181;border-radius:30px;transition:.2s}.online-slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 2px 5px #0006;transition:.2s}.online-switch input:checked+.online-slider{background:#138653;border-color:#45e09a}.online-switch input:checked+.online-slider:before{transform:translateX(26px)}.online-label{font-size:10px;font-weight:800;color:#ff8b9a;min-width:48px}.online-label.is-online{color:#5be0a2}
@@ -166,7 +166,7 @@ import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.
 const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),storage=getStorage(fb);
 const $=id=>document.getElementById(id);let confirmation=null,recaptcha=null,driverProfileUnsub=null,sessionUnsub=null,activeSessionId=null,driver={},allBookings=[],filter="all",selectedPhoto=null,availableUnsub=null,locationWatch=null,alertAudio=null,knownAvailable=new Set(),alertsEnabled=false,locationPermissionGranted=false;
-let freshDriverLoginRequested=false,driverHeartbeatTimer=null,driverIsOnline=false,ownBookingsUnsub=null,ownPhoneBookingsUnsub=null,currentOffer=null,offerAccepting=false,offerRingTimer=null;
+let freshDriverLoginRequested=false,driverHeartbeatTimer=null,driverIsOnline=false,ownBookingsUnsub=null,ownPhoneBookingsUnsub=null,currentOffer=null,offerAccepting=false,offerRingTimer=null,cancelAlertTimer=null,cancelAlertBookingId="";
 async function setDriverPresence(isOnline){
  const u=auth.currentUser;if(!u)throw new Error("Driver login नहीं है");
  await setDoc(doc(db,"drivers",u.uid),{uid:u.uid,phone:u.phoneNumber||"",online:!!isOnline,onlineUpdatedAt:serverTimestamp(),...(isOnline?{heartbeatAt:serverTimestamp()}:{})},{merge:true});
@@ -202,7 +202,7 @@ async function toggleDriverOnline(){
  if(previous&&!next&&active){alert("Active Trip पूरी होने के बाद ही Offline हो सकते हैं।");if(sw)sw.checked=true;return;}
  try{
   // Online switch is a direct user action: request notification permission and unlock audio here.
-  if(next)await requestDriverPermissions();
+  if(next){await requestDriverPermissions();try{if("vibrate"in navigator)navigator.vibrate(180);}catch(e){}}
   await setDriverPresence(next);
   driverIsOnline=next;
   localStorage.setItem("mt_driver_online_"+u.uid,next?"true":"false");
@@ -265,15 +265,30 @@ function beepBooking(){
   if(alertAudio.state==="suspended")alertAudio.resume().then(play).catch(e=>console.warn("Booking audio resume",e));else play();
  }catch(e){console.warn("Alert sound",e);}
 }
+function showDriverCancellationAlert(b){
+ if(!b||cancelAlertBookingId===b.id)return;
+ cancelAlertBookingId=b.id;
+ const existing=$("driverCancelAlert");if(existing)existing.remove();
+ const overlay=document.createElement("div");overlay.id="driverCancelAlert";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(8,20,34,.82);display:flex;align-items:center;justify-content:center;padding:18px";
+ const panel=document.createElement("div");panel.style.cssText="width:100%;max-width:390px;background:#fff;color:#17344e;border-radius:18px;padding:22px;text-align:center;box-shadow:0 16px 50px #0008";
+ const icon=document.createElement("div");icon.textContent="🚨";icon.style.cssText="font-size:46px;margin-bottom:8px";panel.append(icon);
+ const title=document.createElement("h2");title.textContent="Customer ने Booking Cancel कर दी";title.style.cssText="margin:0 0 12px;color:#b42336";panel.append(title);
+ const details=document.createElement("p");details.textContent="Booking #"+safe(b.bookingNo,b.id)+" अब रद्द हो चुकी है।";details.style.cssText="font-weight:750;line-height:1.5";panel.append(details);
+ const reason=document.createElement("p");reason.textContent="कारण: "+safe(b.cancellationReason,"Customer ने कारण नहीं दिया");reason.style.cssText="margin:8px 0 18px";panel.append(reason);
+ const close=btn("ठीक है",()=>{if(cancelAlertTimer){clearInterval(cancelAlertTimer);cancelAlertTimer=null;}overlay.remove();cancelAlertBookingId="";},"danger");close.style.cssText="width:100%;min-height:48px;font-size:16px";panel.append(close);
+ overlay.append(panel);document.body.append(overlay);
+ const alertOnce=()=>{beepBooking();try{if("vibrate"in navigator)navigator.vibrate([1000,250,1000,250,1000,250,1000]);}catch(e){}};
+ alertOnce();if(cancelAlertTimer)clearInterval(cancelAlertTimer);cancelAlertTimer=setInterval(()=>{if(document.body.contains(overlay))alertOnce();else{clearInterval(cancelAlertTimer);cancelAlertTimer=null;}},10000);
+}
 function startMyBookingsListener(){
  const u=auth.currentUser;if(!u)return;
  if(ownBookingsUnsub){ownBookingsUnsub();ownBookingsUnsub=null;}
  if(ownPhoneBookingsUnsub){ownPhoneBookingsUnsub();ownPhoneBookingsUnsub=null;}
  const byId=new Map();
  const publish=()=>{const available=allBookings.filter(b=>b.status==='Available');const merged=new Map(available.map(b=>[b.id,b]));byId.forEach(b=>merged.set(b.id,b));allBookings=[...merged.values()];renderBookings();renderActiveTrip();if(getMyActiveTrip())showPage('trip');const mine=[...byId.values()];$('activeCount').textContent=mine.filter(b=>['Assigned','Accepted','Pickup Reached','Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(b.status)).length;$('completedTrips').textContent=mine.filter(b=>['Completed','Delivered'].includes(b.status)).length;if(latestDriverPosition)saveDriverLocation();};
- ownBookingsUnsub=onSnapshot(query(collection(db,'bookings'),where('driverUid','==',u.uid)),snap=>{snap.docs.forEach(x=>byId.set(x.id,{id:x.id,...x.data()}));publish();},e=>{console.error('Driver UID booking listener failed:',e);$('bookingList').textContent='Driver की Bookings लोड नहीं हुईं: '+e.message;});
+ ownBookingsUnsub=onSnapshot(query(collection(db,'bookings'),where('driverUid','==',u.uid)),snap=>{snap.docs.forEach(x=>{const updated={id:x.id,...x.data()},previous=byId.get(x.id);if(updated.status==="Cancelled"&&previous&&["Available","Assigned","Accepted"].includes(previous.status)&&updated.cancelledBy==="customer")showDriverCancellationAlert(updated);byId.set(x.id,updated);});publish();},e=>{console.error('Driver UID booking listener failed:',e);$('bookingList').textContent='Driver की Bookings लोड नहीं हुईं: '+e.message;});
  const phone=u.phoneNumber||driver.phone||'';
- if(phone)ownPhoneBookingsUnsub=onSnapshot(query(collection(db,'bookings'),where('driverPhone','==',phone)),snap=>{snap.docs.forEach(x=>byId.set(x.id,{id:x.id,...x.data()}));publish();},e=>console.error('Driver phone booking listener failed:',e));
+ if(phone)ownPhoneBookingsUnsub=onSnapshot(query(collection(db,'bookings'),where('driverPhone','==',phone)),snap=>{snap.docs.forEach(x=>{const updated={id:x.id,...x.data()},previous=byId.get(x.id);if(updated.status==="Cancelled"&&previous&&["Available","Assigned","Accepted"].includes(previous.status)&&updated.cancelledBy==="customer")showDriverCancellationAlert(updated);byId.set(x.id,updated);});publish();},e=>console.error('Driver phone booking listener failed:',e));
 }
 function stopOfferRing(){if(offerRingTimer){clearInterval(offerRingTimer);offerRingTimer=null;}}
 function startOfferRing(){if(offerRingTimer)return;if(!currentOffer||offerAccepting)return;beepBooking();offerRingTimer=setInterval(()=>{if(currentOffer&&!offerAccepting)beepBooking();else stopOfferRing();},10000);}
