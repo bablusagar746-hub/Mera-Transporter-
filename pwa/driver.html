@@ -502,7 +502,32 @@ if(b.status==="Reached Receiver"){
  }
 }
 function renderPayments(docs){let total=0,pending=0,paid=0;$("paymentHistory").innerHTML="";docs.forEach(s=>{const d=s.data();total+=Number(d.amount||0);if(d.status==="paid")paid++;else pending+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.status||"pending");$("paymentHistory").append(p);});$("todayEarning").textContent=money(total);$("totalEarning").textContent=money(total);$("pendingEarning").textContent=money(pending);$("walletPending").textContent=money(pending);$("completedTrips").textContent=allBookings.filter(b=>b.driverUid===auth.currentUser?.uid&&b.status==="Completed").length;if(!docs.length)$("paymentHistory").textContent="अभी कोई Driver Payment record नहीं है।";}
-function renderCod(docs){let due=0;$("codHistory").innerHTML="";docs.forEach(s=>{const d=s.data();if(d.settlementStatus!=="settled")due+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.settlementStatus||"जमा बाकी");$("codHistory").append(p);});$("codPending").textContent=money(due);if(!docs.length)$("codHistory").textContent="अभी कोई COD Collection record नहीं है।";}
+function renderCod(docs){
+ let due=0;$("codHistory").innerHTML="";
+ const codRows=docs.map(s=>({id:s.id,...s.data()}));
+ const recordedBookingIds=new Set(codRows.map(d=>String(d.bookingId||d.id||"")));
+ codRows.forEach(d=>{
+   const amount=Number(d.amount??d.collectedAmount??0);
+   if(d.settlementStatus!=="settled")due+=amount;
+   const p=document.createElement("p");
+   p.textContent=(d.bookingNo||d.bookingId||d.id)+" · "+money(amount)+" · "+(d.settlementStatus==="settled"?"Office में जमा":"Driver के पास — जमा बाकी");
+   $("codHistory").append(p);
+ });
+ // Legacy/completed COD trips may have collection saved on the booking but no codCollections document.
+ allBookings.filter(b=>{
+   if(!isMyDriverBooking(b)||!["Completed","Delivered"].includes(String(b.status||"")))return false;
+   const mode=String(b.paymentMode||b.paymentMethod||b.paymentType||"").toLowerCase();
+   const collected=Number(b.collectedAmount||0);
+   return (mode.includes("cod")||mode.includes("cash")||mode.includes("upi"))&&collected>0&&!recordedBookingIds.has(String(b.id||b.bookingId||""));
+ }).forEach(b=>{
+   const amount=Number(b.collectedAmount||0);due+=amount;
+   const p=document.createElement("p");
+   p.textContent=(b.bookingNo||b.bookingId||b.id)+" · "+money(amount)+" · पुराने Booking रिकॉर्ड से — जमा बाकी";
+   $("codHistory").append(p);
+ });
+ $("codPending").textContent=money(due);
+ if(!codRows.length&&!due)$("codHistory").textContent="अभी कोई COD जमा बाकी रिकॉर्ड नहीं है।";
+}
 </script>
 
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.error("PWA service worker:",err)));}</script>
