@@ -294,7 +294,44 @@ function enforceTripNavigation(){const active=!!getMyActiveTrip();document.query
 window.showPage=name=>{if(enforceTripNavigation())name="trip";["home","jobs","trip","wallet","profile"].forEach(p=>$("page-"+p).classList.toggle("hidden",p!==name));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="trip")renderActiveTrip();};
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderBookings();});
-$("sendOtp").onclick=async()=>{try{const n=normalizePhone($("phone").value);if(!/^\+91[6-9]\d{9}$/.test(n))throw Error("सही 10 अंकों का भारतीय मोबाइल नंबर +91 सहित भरें");$("phone").value=n;localStorage.removeItem(PHONE_KEY);if(!recaptcha)recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});confirmation=await signInWithPhoneNumber(auth,n,recaptcha);message("loginMsg","OTP भेज दिया गया है।");}catch(e){message("loginMsg",e.message,"error");if(recaptcha){recaptcha.clear();recaptcha=null;}}};
+async function sendDriverOtp(phone){
+ try{
+  message("loginMsg","सुरक्षा जाँच पूरी हुई। OTP भेजा जा रहा है…");
+  confirmation=await signInWithPhoneNumber(auth,phone,recaptcha);
+  message("loginMsg","OTP SMS भेज दिया गया है।","success");
+ }catch(e){
+  console.error("Driver OTP send error:",e);
+  const reasons={
+   "auth/unauthorized-domain":"Firebase Authentication में इस वेबसाइट का domain authorize नहीं है।",
+   "auth/invalid-phone-number":"मोबाइल नंबर सही नहीं है।",
+   "auth/too-many-requests":"बहुत बार कोशिश हुई है। कुछ समय बाद फिर कोशिश करें।",
+   "auth/billing-not-enabled":"Firebase Phone Authentication के लिए Billing सेटअप चाहिए।",
+   "auth/captcha-check-failed":"reCAPTCHA verification fail हुई। पेज Refresh करके फिर कोशिश करें।",
+   "auth/invalid-app-credential":"reCAPTCHA/App verification fail हुई। पेज Refresh करके दोबारा कोशिश करें।"
+  };
+  message("loginMsg","OTP नहीं भेजा जा सका: "+(reasons[e.code]||e.message||"कृपया दोबारा कोशिश करें।"),"error");
+  try{if(recaptcha){recaptcha.clear();recaptcha=null;}}catch(_){}
+ }
+}
+$("sendOtp").onclick=async()=>{
+ try{
+  const n=normalizePhone($("phone").value);
+  if(!/^\+91[6-9]\d{9}$/.test(n))throw Error("सही 10 अंकों का भारतीय मोबाइल नंबर +91 सहित भरें");
+  $("phone").value=n;localStorage.removeItem(PHONE_KEY);
+  if(recaptcha){try{recaptcha.clear();}catch(_){}recaptcha=null;}
+  message("loginMsg","नीचे reCAPTCHA सुरक्षा जाँच पूरी करें। जाँच पूरी होते ही OTP भेजा जाएगा।");
+  recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{
+   size:"normal",
+   callback:()=>sendDriverOtp(n),
+   "expired-callback":()=>message("loginMsg","सुरक्षा जाँच समाप्त हो गई। Checkbox फिर से चुनें।","error")
+  });
+  await recaptcha.render();
+ }catch(e){
+  console.error("Driver reCAPTCHA setup error:",e);
+  message("loginMsg","सुरक्षा जाँच शुरू नहीं हुई: "+(e.message||"पेज Refresh करके फिर कोशिश करें।"),"error");
+  try{if(recaptcha){recaptcha.clear();recaptcha=null;}}catch(_){}
+ }
+};
 $("verifyOtp").onclick=async()=>{
  try{
   if(!confirmation)throw Error("पहले OTP भेजें");
