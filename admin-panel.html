@@ -479,7 +479,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
           $id('homeTotalDrivers').textContent=uniqueDriverRecords().length;
           const todayKey=new Date().toDateString();const todayCompleted=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))&&b.completedAt?.toDate&&b.completedAt.toDate().toDateString()===todayKey);const dailyRevenue=todayCompleted.reduce((sum,b)=>sum+Number(b.collectedAmount??b.fare??0),0);
           const totalCollected=allLiveBookings.filter(b=>['Completed','Delivered'].includes(String(b.status||''))).reduce((sum,b)=>sum+Number(b.collectedAmount??0),0);
-          const pendingAmount=allLiveBookings.reduce((sum,b)=>sum+Math.max(0,Number(b.remainingAmount??(Number(b.fare||0)-Number(b.collectedAmount||0)))||0),0);
+          const pendingAmount=allLiveBookings.filter(b=>{const mode=String(b.paymentMode||b.paymentMethod||b.paymentType||'').toLowerCase();return String(b.status||'')!=='Cancelled'&&(mode.includes('cod')||mode.includes('cash')||mode.includes('upi'));}).reduce((sum,b)=>{const remaining=b.remainingAmount!==undefined?Number(b.remainingAmount):Number(b.customerAmount??b.fare??0)-Number(b.collectedAmount||0);return sum+Math.max(0,Number.isFinite(remaining)?remaining:0);},0);
           const withDriver=allCodCollections.filter(x=>x.settlementStatus!=='settled').reduce((sum,x)=>sum+Number(x.amount||0),0);
           const officeAmount=allCodCollections.filter(x=>x.settlementStatus==='settled').reduce((sum,x)=>sum+Number(x.amount||0),0);
           $id('homeDailyRevenue').textContent='₹'+dailyRevenue.toLocaleString('en-IN');
