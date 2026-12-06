@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:12px}
 .notice{padding:12px;border-radius:11px;background:#172d44;color:#c5d9ec;font-size:13px;line-height:1.5}.success{background:#10392f;color:#9aefce}.warning{background:#453717;color:#ffe09a}.error{background:#48212d;color:#ffb6c1}
 hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:center;padding:22px 10px;color:var(--muted)}
 .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#174b78;font-size:24px;flex:0 0 auto}
-#recaptcha-container{display:block;min-height:78px;margin:12px 0;overflow:visible;position:relative}#recaptcha-container iframe{max-width:100%}
+#recaptcha-container{display:block;min-height:0;margin:8px 0 0;overflow:visible;position:relative}#recaptcha-container iframe{max-width:100%}
 
 body:not(.auth-ready) #login,body:not(.auth-ready) #app,body:not(.auth-ready) #bottomNav{display:none!important}#authBoot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#071321;color:#f4f8ff;font:600 15px system-ui}body.auth-ready #authBoot{display:none}
 </style>
@@ -43,7 +43,7 @@ body:not(.auth-ready) #login,body:not(.auth-ready) #app,body:not(.auth-ready) #b
 <h2>Driver Login / Registration</h2>
 <p class="note">अपने रजिस्टर्ड मोबाइल नंबर से OTP लेकर लॉगिन करें। पहली बार लॉगिन करने पर Driver Profile बनानी होगी।</p>
 <label>मोबाइल नंबर (+91 सहित)</label><input id="phone" type="tel" placeholder="+91 9876543210" autocomplete="tel">
-<div id="recaptcha-container"></div><button id="sendOtp" class="full">OTP भेजें</button>
+<button id="sendOtp" class="full">OTP भेजें</button><div id="recaptcha-container"></div>
 <label>OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
 <button id="verifyOtp" class="full green">Verify करके Login</button><p id="loginMsg" class="note"></p>
 </section>
