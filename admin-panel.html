@@ -190,6 +190,17 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 .driver-detail-panel .plate{color:#334e65!important;font-size:.86rem!important;line-height:1.55!important}
 .driver-detail-toggle{background:#e4f3fc!important;color:#075985!important;border:1px solid #9acbe8!important;font-weight:800!important;padding:11px 13px!important}
 .driver-detail-toggle:active{background:#d2eafb!important}
+/* Dashboard home cards readability and balanced height */
+#homeRevenueCard{background:linear-gradient(145deg,#243b67 0%,#3d3677 55%,#513477 100%)!important;border:1px solid rgba(255,255,255,.16)!important;min-height:0!important;padding:16px!important;display:flex;flex-direction:column;gap:10px;isolation:isolate}
+#homeRevenueCard .revenue-card-label{color:#f3e8ff!important;font-size:.82rem!important;font-weight:800!important}
+#homeRevenueCard .revenue-card-amount{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+#homeRevenueCard>div[style*="display:grid"]{color:#f1f5f9!important;font-size:.76rem!important;line-height:1.5!important;gap:10px!important}
+#homeRevenueCard>div[style*="display:grid"] b{color:#fff!important;font-size:.84rem!important;font-weight:850!important}
+#homeRevenueCard .revenue-card-footer{color:#f1f5f9!important;border-top-color:rgba(255,255,255,.25)!important}
+#homeRevenueCard .revenue-card-footer b{color:#fff!important}
+#homeRevenueCard .revenue-card-top,#homeRevenueCard .revenue-card-label,#homeRevenueCard .revenue-card-amount,#homeRevenueCard>div[style*="display:grid"],#homeRevenueCard .revenue-card-footer{position:relative;z-index:2}
+#homeStatsGrid [data-counter-action="all-drivers"]{min-height:0!important;align-self:start;padding-bottom:16px!important}
+#homeStatsGrid [data-counter-action="all-drivers"] .change{margin-top:2px}
 </style>
 </head>
 <body><div id="authBoot">Mera Transporter — Admin Account जाँचा जा रहा है…</div>
