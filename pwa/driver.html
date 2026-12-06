@@ -244,29 +244,33 @@ async function requestDriverPermissions(){
  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){alertAudio=new AC();await alertAudio.resume();alertsEnabled=true;}}catch(e){console.warn('Audio permission',e);}
 }
 let latestDriverPosition=null,locationHeartbeatTimer=null;
-let locationSaveQueue=Promise.resolve();
+let distanceTripKey="",distanceTotalKm=0,distanceLastFix=null;
+function restoreTripDistance(tripKey){
+ if(distanceTripKey===tripKey)return;
+ distanceTripKey=tripKey||"";distanceTotalKm=0;distanceLastFix=null;
+ if(!tripKey)return;
+ try{
+  const saved=JSON.parse(localStorage.getItem("mt_trip_distance_"+tripKey)||"null");
+  if(saved&&Number.isFinite(Number(saved.totalKm))){distanceTotalKm=Math.max(0,Number(saved.totalKm));if(Number.isFinite(Number(saved.lat))&&Number.isFinite(Number(saved.lon)))distanceLastFix={latitude:Number(saved.lat),longitude:Number(saved.lon)};}
+ }catch(e){console.warn("Trip distance restore failed:",e);}
+}
 function saveDriverLocation(){
  const u=auth.currentUser;if(!u||!latestDriverPosition)return;
  const active=allBookings.find(b=>b.driverUid===u.uid&&['Assigned','Accepted','In Progress','Started','In Transit','Picked Up','Pickup Reached','Reached Receiver'].includes(b.status));
  const bookingId=active?.id||null,distanceBookingId=active&&['Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(active.status)?active.id:null,position={...latestDriverPosition};
- // Serialize writes so GPS and heartbeat cannot count the same segment twice.
- locationSaveQueue=locationSaveQueue.then(()=>runTransaction(db,async tx=>{
-  const ref=doc(db,'driverLocations',u.uid),snap=await tx.get(ref),old=snap.exists()?snap.data():{};
-  const sameTrip=!!distanceBookingId&&old.tripDistanceBookingId===distanceBookingId;
-  let total=sameTrip?(Number(old.tripDistanceKm)||0):0;
-  let baseLat=sameTrip?Number(old.distanceLastLat):NaN,baseLon=sameTrip?Number(old.distanceLastLon):NaN;
-  const lat=Number(position.latitude),lon=Number(position.longitude);
-  if(Number.isFinite(lat)&&Number.isFinite(lon)){
-   if(Number.isFinite(baseLat)&&Number.isFinite(baseLon)){
-    const rad=Math.PI/180,dLat=(lat-baseLat)*rad,dLon=(lon-baseLon)*rad;
-    const a=Math.sin(dLat/2)**2+Math.cos(baseLat*rad)*Math.cos(lat*rad)*Math.sin(dLon/2)**2;
-    const segment=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-    if(segment>=5&&segment<=1000)total+=segment/1000;
-    if(segment>=5){baseLat=lat;baseLon=lon;}
-   }else{baseLat=lat;baseLon=lon;}
-  }
-  tx.set(ref,{driverUid:u.uid,driverName:driver.name||'Driver',driverPhone:u.phoneNumber||'',vehicleNo:driver.vehicleNo||'',vehicleType:driver.vehicleType||'',bookingId,activeBookingId:bookingId,latitude:position.latitude,longitude:position.longitude,accuracy:position.accuracy,speed:position.speed,heading:position.heading,tripDistanceBookingId:distanceBookingId,tripDistanceKm:total,distanceLastLat:Number.isFinite(baseLat)?baseLat:lat,distanceLastLon:Number.isFinite(baseLon)?baseLon:lon,updatedAt:serverTimestamp(),sharing:true},{merge:true});
- })).catch(e=>console.error('Driver location save failed:',e));
+ restoreTripDistance(distanceBookingId||"");
+ const lat=Number(position.latitude),lon=Number(position.longitude);
+ if(distanceBookingId&&Number.isFinite(lat)&&Number.isFinite(lon)){
+  if(distanceLastFix){
+   const rad=Math.PI/180,dLat=(lat-distanceLastFix.latitude)*rad,dLon=(lon-distanceLastFix.longitude)*rad;
+   const a=Math.sin(dLat/2)**2+Math.cos(distanceLastFix.latitude*rad)*Math.cos(lat*rad)*Math.sin(dLon/2)**2;
+   const segment=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+   // Filter GPS drift and impossible jumps, while retaining slow vehicle movement.
+   if(segment>=2&&segment<=500){distanceTotalKm+=segment/1000;distanceLastFix={latitude:lat,longitude:lon};}
+  }else distanceLastFix={latitude:lat,longitude:lon};
+  try{localStorage.setItem("mt_trip_distance_"+distanceBookingId,JSON.stringify({totalKm:distanceTotalKm,lat:distanceLastFix.latitude,lon:distanceLastFix.longitude}));}catch(e){console.warn("Trip distance save failed:",e);}
+ }
+ setDoc(doc(db,"driverLocations",u.uid),{driverUid:u.uid,driverName:driver.name||"Driver",driverPhone:u.phoneNumber||"",vehicleNo:driver.vehicleNo||"",vehicleType:driver.vehicleType||"",bookingId,activeBookingId:bookingId,latitude:position.latitude,longitude:position.longitude,accuracy:position.accuracy,speed:position.speed,heading:position.heading,tripDistanceBookingId:distanceBookingId,tripDistanceKm:distanceBookingId?distanceTotalKm:0,updatedAt:serverTimestamp(),sharing:true},{merge:true}).catch(e=>console.error("Driver location save failed:",e));
 }
 function startLocationSharing(){
  const u=auth.currentUser;if(!u||locationWatch!==null||!navigator.geolocation)return;
