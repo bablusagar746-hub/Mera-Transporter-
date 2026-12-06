@@ -92,7 +92,7 @@ label{color:#40566b}
 
 <section id="page-home">
 <div class="grid">
-<div class="stat"><span>आज की Driver कमाई</span><b id="todayEarning">₹0</b></div>
+<div class="stat"><span>आज मिली Salary</span><b id="todayEarning">₹0</b></div>
 <div class="stat"><span>Pending Payment</span><b id="pendingEarning">₹0</b></div>
 <div class="stat"><span>COD जमा बाकी</span><b id="codPending">₹0</b></div>
 <div class="stat"><span>पूरी Trips</span><b id="completedTrips">0</b></div>
@@ -115,7 +115,7 @@ label{color:#40566b}
 
 <section id="page-wallet" class="hidden">
 <div class="grid"><div class="stat"><span>कुल कमाई</span><b id="totalEarning">₹0</b></div><div class="stat"><span>Pending</span><b id="walletPending">₹0</b></div></div>
-<div class="card"><h2>Per Trip Payment History</h2><p class="note">Driver की कमाई Admin द्वारा तय driverPayAmount से आएगी। Booking का पूरा fare Driver की कमाई नहीं माना जाएगा।</p><div id="paymentHistory" class="note">लोड हो रहा है…</div></div>
+<div class="card"><h2>Per Trip Payment History</h2><p class="note">Driver मासिक Salary पर है। Trip का पूरा किराया Driver की कमाई नहीं है; Salary/Payment रिकॉर्ड होने पर यहाँ दिखेगा।</p><div id="paymentHistory" class="note">लोड हो रहा है…</div></div>
 <div class="card"><h2>COD Collection</h2><p class="note">COD की रकम Driver ग्राहक से collect करेगा। जमा होने तक वह Pending दिखाई देगी।</p><div id="codHistory" class="note">लोड हो रहा है…</div></div>
 </section>
 
@@ -538,7 +538,7 @@ if(b.status==="Reached Receiver"){
  overlay.append(panel);document.body.append(overlay);
  }
 }
-function renderPayments(docs){let total=0,pending=0,paid=0;$("paymentHistory").innerHTML="";docs.forEach(s=>{const d=s.data();total+=Number(d.amount||0);if(d.status==="paid")paid++;else pending+=Number(d.amount||0);const p=document.createElement("p");p.textContent=(d.bookingNo||s.id)+" · "+money(d.amount)+" · "+(d.status||"pending");$("paymentHistory").append(p);});$("todayEarning").textContent=money(total);$("totalEarning").textContent=money(total);$("pendingEarning").textContent=money(pending);$("walletPending").textContent=money(pending);$("completedTrips").textContent=allBookings.filter(b=>b.driverUid===auth.currentUser?.uid&&b.status==="Completed").length;if(!docs.length)$("paymentHistory").textContent="अभी कोई Driver Payment record नहीं है।";}
+function renderPayments(docs){let paidTotal=0,pendingTotal=0,todayPaid=0;$("paymentHistory").innerHTML="";const today=new Date().toDateString();docs.forEach(s=>{const d=s.data(),amount=Number(d.amount||0),status=String(d.status||"pending").toLowerCase(),isPaid=status==="paid"||status==="settled";if(isPaid){paidTotal+=amount;const stamp=d.paidAt||d.createdAt||d.updatedAt,date=stamp?.toDate?stamp.toDate():stamp?new Date(stamp):null;if(date&&Number.isFinite(date.getTime())&&date.toDateString()===today)todayPaid+=amount;}else pendingTotal+=amount;const p=document.createElement("p");p.textContent=(d.salaryMonth||d.period||d.bookingNo||s.id)+" · "+money(amount)+" · "+(d.status||"pending");$("paymentHistory").append(p);});$("todayEarning").textContent=money(todayPaid);$("totalEarning").textContent=money(paidTotal);$("pendingEarning").textContent=money(pendingTotal);$("walletPending").textContent=money(pendingTotal);$("completedTrips").textContent=allBookings.filter(b=>isMyDriverBooking(b)&&["Completed","Delivered"].includes(String(b.status||""))).length;if(!docs.length)$("paymentHistory").textContent="अभी कोई Salary/Payment रिकॉर्ड नहीं है।";}
 function renderCod(docs){
  let due=0;$("codHistory").innerHTML="";
  const codRows=docs.map(s=>({id:s.id,...s.data()}));
