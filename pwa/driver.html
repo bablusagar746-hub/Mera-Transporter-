@@ -31,6 +31,37 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}.empty{text-align:cen
 #recaptcha-container{display:block;min-height:0;margin:8px 0 0;overflow:visible;position:relative}#recaptcha-container iframe{max-width:100%}
 
 body:not(.auth-ready) #login,body:not(.auth-ready) #app,body:not(.auth-ready) #bottomNav{display:none!important}#authBoot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#071321;color:#f4f8ff;font:600 15px system-ui}body.auth-ready #authBoot{display:none}
+
+/* Light theme override: preserve existing layout and behavior */
+:root{--bg:#f3f6fa;--panel:#ffffff;--panel2:#edf3f8;--line:#d6e0e9;--muted:#5f7183;--white:#172b3d}
+body{background:var(--bg);color:var(--white)}
+header{background:linear-gradient(125deg,#e8f3fc,#f8fbff);border-bottom-color:var(--line);color:#153b5c}
+.brand small,.brand-motto{color:#45647d}
+.card,.booking{background:#fff;color:#172b3d;border-color:var(--line);box-shadow:0 5px 18px #1836530d}
+.booking p{color:#42586c}
+input,select,textarea{background:#fff;color:#172b3d;border-color:#c7d4df}
+label{color:#40566b}
+.stat{background:#f4f8fc;border-color:var(--line)}
+.stat span,.small,.muted,.note{color:#5e7184}
+.tabs button{background:#e7eef5;color:#29445e}
+.tabs button.active{background:var(--blue);color:#fff}
+.bottom{background:#fff;border-top-color:var(--line);box-shadow:0 -4px 16px #1836530c}
+.bottom button{color:#526b80}
+.bottom button.active{color:#087bbd}
+.notice{background:#edf4fa;color:#29465f}
+.notice.success{background:#e8f7ef;color:#116447}
+.notice.warning{background:#fff6df;color:#765515}
+.notice.error{background:#fff0f1;color:#9b2d3b}
+.secondary{background:#e4edf5;color:#29445e}
+.danger{background:#a83c52;color:#fff}
+.pill{background:#e8f2fb;color:#205d91}
+.pill.green{background:#e3f6ed;color:#116447}
+.pill.yellow{background:#fff3d5;color:#79580d}
+.avatar{background:#e3f1fc}
+.online-label{color:#b43c4b}
+.online-label.is-online{color:#087b50}
+#authBoot{background:#f3f6fa;color:#17344e}
+
 </style>
 
 <link rel="manifest" href="./driver.webmanifest">
