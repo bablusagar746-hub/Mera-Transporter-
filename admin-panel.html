@@ -380,6 +380,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
           };
           if(!['new','pending','completed','cancelled'].includes(bookingStatusFilter))bookingStatusFilter='new';
           list.innerHTML='<div class="booking-category-tabs" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px"><button type="button" class="pay-btn '+(bookingStatusFilter==='new'?'success':'secondary')+'" data-booking-filter="new">New Booking ('+groups.new.length+')</button><button type="button" class="pay-btn '+(bookingStatusFilter==='pending'?'success':'secondary')+'" data-booking-filter="pending">Pending Booking ('+groups.pending.length+')</button><button type="button" class="pay-btn '+(bookingStatusFilter==='completed'?'success':'secondary')+'" data-booking-filter="completed">Complete Booking ('+groups.completed.length+')</button><button type="button" class="pay-btn '+(bookingStatusFilter==='cancelled'?'success':'secondary')+'" data-booking-filter="cancelled">Cancel Booking ('+groups.cancelled.length+')</button></div>';
+          list.innerHTML+='<div style="display:flex;justify-content:flex-end;margin:-4px 0 12px"><button type="button" class="pay-btn success" id="exportAllBookingsExcel"><i class="fas fa-file-excel"></i> सभी Bookings Excel डाउनलोड</button></div>';
           const filtered=groups[bookingStatusFilter];
           list.innerHTML+='<div class="booking-category-caption" style="color:#8fb2d1;font-size:.78rem;margin:4px 0 12px">'+(bookingStatusFilter==='new'?'नई Bookings':bookingStatusFilter==='pending'?'चल रही / Pending Bookings':bookingStatusFilter==='completed'?'पूरी हुई Bookings':'रद्द की गई Bookings')+'</div>';
           list.innerHTML+=filtered.length?filtered.map(b=>{
@@ -395,6 +396,51 @@ input::placeholder,textarea::placeholder{color:#8798a8}
             const status=String(b.status||'Pending');
             return '<article class="vehicle-item booking-detail-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><b>#'+safeLive(b.bookingNo||b.id)+'</b><div class="plate">'+safeLive(formatBookingTime(b.createdAt)||'समय उपलब्ध नहीं')+'</div></div><span class="pay-pill '+(completedStatuses.includes(status)?'office':pendingStatuses.includes(status)?'office':'pending')+'">'+safeLive(status)+'</span></div><div class="plate" style="margin-top:9px">'+safeLive(b.pickup||'Pickup उपलब्ध नहीं')+' → '+safeLive(b.drop||'Drop उपलब्ध नहीं')+'</div><div class="plate">'+safeLive(b.vehicleType||'Vehicle')+' · Fare ₹'+Number(b.fare||0).toLocaleString('en-IN')+'</div><button type="button" class="driver-detail-toggle" data-booking-expand="'+detailsId+'">Customer और Driver की पूरी जानकारी देखें</button><div class="driver-detail-panel" id="'+detailsId+'" hidden><div class="driver-detail-row"><b>Customer नाम:</b> '+safeLive(b.customerName||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Customer मोबाइल:</b> '+safeLive(customerPhone)+'</div><div class="driver-detail-row"><b>Pickup:</b> '+safeLive(b.pickup||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Drop:</b> '+safeLive(b.drop||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Receiver:</b> '+safeLive(receiverName)+' · '+safeLive(receiverPhone)+'</div><div class="driver-detail-row"><b>Driver नाम:</b> '+safeLive(driverName)+'</div><div class="driver-detail-row"><b>Driver मोबाइल:</b> '+safeLive(driverPhone)+'</div><div class="driver-detail-row"><b>Driver वाहन नंबर:</b> '+safeLive(vehicle)+'</div><div class="driver-detail-row"><b>Vehicle Type:</b> '+safeLive(b.vehicleType||d.vehicleType||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Fare:</b> ₹'+Number(b.fare||0).toLocaleString('en-IN')+'</div><div class="driver-detail-row"><b>Payment:</b> '+safeLive(b.paymentMethod||b.paymentType||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>COD / Collected:</b> ₹'+Number(b.collectedAmount||0).toLocaleString('en-IN')+'</div>'+(timeline?'<div style="border-top:1px solid rgba(255,255,255,.1);padding-top:8px">'+timeline+'</div>':'')+(cancelledStatuses.includes(status)?'<div class="driver-detail-row" style="color:#fca5a5"><b>Cancelled By:</b> '+safeLive(String(b.cancelledBy||'').toLowerCase()==='admin'?'Admin':b.cancelledBy||'जानकारी उपलब्ध नहीं')+'</div>'+(String(b.cancelledBy||'').toLowerCase()==='admin'?'<div class="driver-detail-row"><b>Admin का नाम:</b> '+safeLive(b.adminCancelledByName||b.adminName||'पुराने रिकॉर्ड में उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Admin Email:</b> '+safeLive(b.adminCancelledByEmail||'पुराने रिकॉर्ड में उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Admin ID:</b> '+safeLive(b.adminCancelledBy||'पुराने रिकॉर्ड में उपलब्ध नहीं')+'</div>':'')+'<div class="driver-detail-row"><b>Cancel करने का समय:</b> '+safeLive(formatBookingTime(b.cancelledAt)||'उपलब्ध नहीं')+'</div><div class="driver-detail-row"><b>Cancel का कारण:</b> '+safeLive(b.adminCancellationReason||b.cancellationReason||b.cancelReason||'कारण दर्ज नहीं')+'</div>':'')+'</div>'+(status!=='Completed'&&status!=='Delivered'&&status!=='Cancelled'&&['Picked Up','In Progress','Started','In Transit','Reached Receiver'].includes(status)?'<button type="button" class="pay-btn secondary" data-admin-cancel-booking="'+safeLive(b.id)+'" style="margin-top:10px;background:#7f1d1d;color:#fff">Admin Cancel</button>':'')+'</article>';
           }).join(''):'<div class="empty-row">इस श्रेणी में अभी कोई Booking नहीं है।</div>';
+        }
+        function exportAllBookingsExcel(){
+          if(!window.XLSX){alert('Excel library load नहीं हुई। Internet चालू करके दोबारा कोशिश करें।');return;}
+          const bookings=Array.isArray(allLiveBookings)?allLiveBookings:[];
+          if(!bookings.length){alert('Export करने के लिए कोई Booking उपलब्ध नहीं है।');return;}
+          const rows=bookings.map(b=>{
+            const d=allLiveDrivers.find(x=>x.id===(b.driverUid||'')||x.uid===(b.driverUid||'')||x.phone===(b.driverPhone||'')||x.phoneNumber===(b.driverPhone||''))||{};
+            const row={
+              'Booking ID':b.bookingNo||b.bookingId||b.id||'',
+              'Status':b.status||'',
+              'Created At':formatBookingTime(b.createdAt)||'',
+              'Customer Name':b.customerName||b.customer||'',
+              'Customer Mobile':b.customerPhone||b.customerMobile||b.phone||'',
+              'Pickup':b.pickup||'',
+              'Drop':b.drop||'',
+              'Receiver Name':b.receiverName||'',
+              'Receiver Mobile':b.receiverPhone||'',
+              'Vehicle Type':b.vehicleType||d.vehicleType||'',
+              'Vehicle Number':b.vehicleNo||d.vehicleNo||'',
+              'Driver Name':b.driverName||d.name||d.fullName||'',
+              'Driver Mobile':b.driverPhone||d.phone||d.phoneNumber||'',
+              'Fare INR':Number(b.fare||0),
+              'Payment Method':b.paymentMethod||b.paymentType||'',
+              'Collected Amount INR':Number(b.collectedAmount||0),
+              'Distance KM':b.distanceKm??b.tripDistanceKm??'',
+              'Cancel Reason':b.adminCancellationReason||b.cancellationReason||b.cancelReason||'',
+              'Cancelled By':b.cancelledBy||'',
+              'Cancelled At':formatBookingTime(b.cancelledAt)||''
+            };
+            Object.keys(b).sort().forEach(k=>{
+              if(Object.prototype.hasOwnProperty.call(row,k)||k==='id')return;
+              const v=b[k];
+              if(v===null||v===undefined||typeof v==='function')return;
+              let value=v;
+              if(v&&typeof v.toDate==='function')value=v.toDate().toLocaleString('en-IN');
+              else if(v&&typeof v==='object')value=JSON.stringify(v);
+              else if(typeof v==='boolean')value=v?'Yes':'No';
+              row['Extra: '+k]=value;
+            });
+            return row;
+          });
+          const ws=XLSX.utils.json_to_sheet(rows);
+          ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(36,Math.max(14,k.length+3))}));
+          const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'All Bookings');
+          XLSX.writeFile(wb,'Mera-Transporter-All-Bookings-'+new Date().toISOString().slice(0,10)+'.xlsx');
         }
         function isFreshDriverLocation(d){
           if(d.sharing!==true||!d.updatedAt)return false;
@@ -600,7 +646,7 @@ function liveTruckIcon(d){
         }
         document.querySelectorAll('.sidebar .nav-item').forEach(item=>item.addEventListener('click',()=>showPage(item.dataset.page||'dashboard')));
         document.querySelectorAll('[data-counter-action]').forEach(card=>{const open=()=>{const a=card.dataset.counterAction;if(a==='online-drivers'){driverStatusFilter='online';renderLiveDrivers();showPage('drivers')}else if(a==='all-drivers'){driverStatusFilter='all';renderLiveDrivers();showPage('drivers')}else if(a==='new-bookings'){bookingStatusFilter='new';renderLiveBookings();showPage('bookings')}else if(a==='completed-bookings'){bookingStatusFilter='completed';renderLiveBookings();showPage('bookings')}else if(a==='customers'){renderLiveCustomers();showPage('customers')}else if(a==='revenue'){showPage('reports')}};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
-        $id('liveBookingsList').addEventListener('click',e=>{const tab=e.target.closest('[data-booking-filter]');if(tab){bookingStatusFilter=tab.dataset.bookingFilter;renderLiveBookings();return;}const detail=e.target.closest('[data-booking-expand]');if(detail){const panel=document.getElementById(detail.dataset.bookingExpand);if(panel){panel.hidden=!panel.hidden;detail.textContent=panel.hidden?'Customer और Driver की पूरी जानकारी देखें':'जानकारी छिपाएँ';}}});
+        $id('liveBookingsList').addEventListener('click',e=>{if(e.target.closest('#exportAllBookingsExcel')){exportAllBookingsExcel();return;}const tab=e.target.closest('[data-booking-filter]');if(tab){bookingStatusFilter=tab.dataset.bookingFilter;renderLiveBookings();return;}const detail=e.target.closest('[data-booking-expand]');if(detail){const panel=document.getElementById(detail.dataset.bookingExpand);if(panel){panel.hidden=!panel.hidden;detail.textContent=panel.hidden?'Customer और Driver की पूरी जानकारी देखें':'जानकारी छिपाएँ';}}});
         $id('liveBookingsList').addEventListener('click',e=>{const b=e.target.closest('[data-admin-cancel-booking]');if(b)cancelBookingByAdmin(b.dataset.adminCancelBooking);});
         async function cancelBookingByAdmin(id){
  const booking=allLiveBookings.find(x=>x.id===id);
