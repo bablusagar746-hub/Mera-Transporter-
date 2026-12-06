@@ -273,18 +273,6 @@ input::placeholder,textarea::placeholder{color:#8798a8}
             </div>
             <div class="two-col" style="margin-top:20px;">
                 <div class="glass">
-                    <h3 class="fw-600">Add Payment Record</h3>
-                    <form id="paymentForm" class="payment-form">
-                        <div><label for="payBooking">Booking ID</label><input id="payBooking" required placeholder="e.g. TR-1025"></div>
-                        <div><label for="payCustomer">Customer Name</label><input id="payCustomer" required placeholder="Customer name"></div>
-                        <div><label for="payAmount">Amount (₹)</label><input id="payAmount" type="number" min="1" step="0.01" required placeholder="500"></div>
-                        <div><label for="payMethod">Payment Method</label><select id="payMethod"><option value="online">Online (Razorpay)</option><option value="cod_cash">COD Cash</option><option value="cod_upi">COD UPI</option></select></div>
-                        <div><label for="payStatus">Initial Status</label><select id="payStatus"><option value="pending">Pending — Customer ne nahi diya</option><option value="driver">Driver Received — Driver ke paas</option><option value="office">Office Deposited — Office mein jama</option><option value="paid">Online Received</option></select></div>
-                        <div style="display:flex;align-items:end;"><button class="pay-btn" type="submit" style="width:100%;">Add Record</button></div>
-                    </form>
-                    <p class="payment-note">Payment records Firebase mein save honge. Online payment ko Paid sirf verified payment gateway webhook/server se mark karna chahiye; yeh form gateway charge nahi karta.</p>
-                </div>
-                <div class="glass">
                     <h3 class="fw-600">COD Collection Flow</h3>
                     <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-hourglass-half"></i></div><div class="vehicle-info"><div class="name">Pending</div><div class="plate">Customer ne abhi payment nahi diya</div></div><span class="pay-pill pending">Pending</span></div>
                     <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-hand-holding-dollar"></i></div><div class="vehicle-info"><div class="name">Driver Received</div><div class="plate">Customer ne driver ko diya; driver ke paas cash/UPI</div></div><span class="pay-pill driver">With Driver</span></div>
@@ -671,7 +659,6 @@ function liveTruckIcon(d){
           if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty-row">Is filter mein transaction nahi hai.</td></tr>';return;}
           body.innerHTML=rows.map(p=>{const badge=p.status==='pending'?'pending':p.status==='driver'?'driver':p.status==='office'?'office':'online';let actions='';if(p.status==='pending'&&p.method!=='online')actions=`<button class="pay-btn secondary" data-action="driver" data-id="${safeLive(p.id)}">Driver Received</button>`;if(p.status==='driver')actions=`<button class="pay-btn success" data-action="office" data-id="${safeLive(p.id)}">Office Deposited</button>`;if(p.status==='pending'&&p.method==='online')actions='<span class="text-dim">Gateway verification pending</span>';return `<tr><td>#${safeLive(p.booking)}</td><td>${safeLive(p.customer)}</td><td>${money(p.amount)}</td><td>${methodName(p.method)}</td><td><span class="pay-pill ${badge}">${statusName(p.status)}</span></td><td><div class="pay-actions">${actions||'—'}</div></td></tr>`;}).join('');
         }
-        $id('paymentForm').addEventListener('submit',async e=>{e.preventDefault();if(!adminUser){alert('Admin login required');return;}const method=$id('payMethod').value;let status=$id('payStatus').value;if(method==='online')status='pending';if(method!=='online'&&status==='paid')status='pending';const data={booking:$id('payBooking').value.trim(),customer:$id('payCustomer').value.trim(),amount:Number($id('payAmount').value),method,status,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:adminUser.uid};try{await db.collection('payments').add(data);e.target.reset();$id('payStatus').value='pending';}catch(err){alert('Payment record save nahi hua: '+err.message);}});
         $id('paymentRows').addEventListener('click',async e=>{const btn=e.target.closest('button[data-action]');if(!btn)return;const p=payments.find(x=>x.id===btn.dataset.id);if(!p)return;let status=p.status;if(btn.dataset.action==='driver'&&status==='pending'&&p.method!=='online')status='driver';if(btn.dataset.action==='office'&&status==='driver')status='office';try{await db.collection('payments').doc(p.id).update({status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:adminUser.uid});}catch(err){alert('Update nahi hua: '+err.message);}});
         $id('exportPayments').addEventListener('click',()=>{const lines=[['Booking ID','Customer','Amount INR','Method','Status'],...payments.map(p=>[p.booking,p.customer,p.amount,methodName(p.method),statusName(p.status)])];const csv=lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mera-transporter-payments.csv';a.click();URL.revokeObjectURL(url);});
 
