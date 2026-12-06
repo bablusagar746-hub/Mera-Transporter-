@@ -204,6 +204,26 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 #homeRevenueCard .revenue-card-footer b{color:#172b3d!important}
 #homeRevenueCard .revenue-card-glow{display:none!important}
 #homeRevenueCard .revenue-card-top,#homeRevenueCard .revenue-card-label,#homeRevenueCard .revenue-card-amount,#homeRevenueCard>div[style*="display:grid"],#homeRevenueCard .revenue-card-footer{position:relative;z-index:2}
+
+/* Final override: revenue tile must visually match every standard dashboard tile */
+#homeStatsGrid #homeRevenueCard{
+ background:#fff!important;background-image:none!important;color:#172b3d!important;
+ border:1px solid #d9e2ea!important;border-radius:17px!important;
+ box-shadow:0 5px 18px #19344d0b!important;min-height:0!important;
+ padding:15px 16px!important;justify-content:flex-start!important;gap:9px!important;
+}
+#homeStatsGrid #homeRevenueCard .revenue-card-icon{background:rgba(168,85,247,.12)!important;color:#a855f7!important}
+#homeStatsGrid #homeRevenueCard .revenue-live-pill{color:#607487!important;background:#edf3f8!important}
+#homeStatsGrid #homeRevenueCard .revenue-live-pill span{background:#16a36a!important;box-shadow:none!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-label{color:#5e7184!important;font-size:.75rem!important;font-weight:600!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-amount{color:#172b3d!important;text-shadow:none!important;font-size:1.8rem!important;font-weight:700!important}
+#homeStatsGrid #homeRevenueCard>div[style*="display:grid"]{color:#5e7184!important;font-size:.72rem!important;line-height:1.5!important;gap:8px!important}
+#homeStatsGrid #homeRevenueCard>div[style*="display:grid"] b{color:#172b3d!important;font-size:.84rem!important;font-weight:800!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-footer{color:#5e7184!important;border-top:1px solid #e0e7ee!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-footer i{color:#168653!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-footer b{color:#172b3d!important}
+#homeStatsGrid #homeRevenueCard .revenue-card-glow{display:none!important}
+
 #homeStatsGrid [data-counter-action="all-drivers"]{min-height:0!important;align-self:start;padding-bottom:16px!important}
 #homeStatsGrid [data-counter-action="all-drivers"] .change{margin-top:2px}
 </style>
