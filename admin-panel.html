@@ -401,11 +401,16 @@ input::placeholder,textarea::placeholder{color:#8798a8}
           if(!window.XLSX){alert('Excel library load नहीं हुई। Internet चालू करके दोबारा कोशिश करें।');return;}
           const bookings=Array.isArray(allLiveBookings)?allLiveBookings:[];
           if(!bookings.length){alert('Export करने के लिए कोई Booking उपलब्ध नहीं है।');return;}
+          const completed=['Completed','Delivered'];
+          const cancelled=['Cancelled','Canceled'];
           const rows=bookings.map(b=>{
             const d=allLiveDrivers.find(x=>x.id===(b.driverUid||'')||x.uid===(b.driverUid||'')||x.phone===(b.driverPhone||'')||x.phoneNumber===(b.driverPhone||''))||{};
+            const rawStatus=String(b.status||'Pending');
+            const category=completed.includes(rawStatus)?'Complete':cancelled.includes(rawStatus)?'Cancel':'Pending';
             const row={
+              'Booking Category':category,
               'Booking ID':b.bookingNo||b.bookingId||b.id||'',
-              'Status':b.status||'',
+              'Status':rawStatus,
               'Created At':formatBookingTime(b.createdAt)||'',
               'Customer Name':b.customerName||b.customer||'',
               'Customer Mobile':b.customerPhone||b.customerMobile||b.phone||'',
@@ -413,17 +418,21 @@ input::placeholder,textarea::placeholder{color:#8798a8}
               'Drop':b.drop||'',
               'Receiver Name':b.receiverName||'',
               'Receiver Mobile':b.receiverPhone||'',
-              'Vehicle Type':b.vehicleType||d.vehicleType||'',
+              'Vehicle Type':b.vehicleType||b.vehicle||d.vehicleType||'',
               'Vehicle Number':b.vehicleNo||d.vehicleNo||'',
               'Driver Name':b.driverName||d.name||d.fullName||'',
               'Driver Mobile':b.driverPhone||d.phone||d.phoneNumber||'',
-              'Fare INR':Number(b.fare||0),
-              'Payment Method':b.paymentMethod||b.paymentType||'',
+              'Fare INR':Number(b.fare??b.customerAmount??0),
+              'Payment Method':b.paymentMode||b.paymentMethod||b.paymentType||'',
+              'Payment Status':b.paymentStatus||'',
+              'Collection Status':b.collectionStatus||'',
               'Collected Amount INR':Number(b.collectedAmount||0),
-              'Distance KM':b.distanceKm??b.tripDistanceKm??'',
+              'Remaining Amount INR':Number(b.remainingAmount||0),
+              'Distance KM':b.tripDistanceKm??b.distanceKm??b.distance??'',
               'Cancel Reason':b.adminCancellationReason||b.cancellationReason||b.cancelReason||'',
               'Cancelled By':b.cancelledBy||'',
-              'Cancelled At':formatBookingTime(b.cancelledAt)||''
+              'Cancelled At':formatBookingTime(b.cancelledAt)||'',
+              'Completed At':formatBookingTime(b.completedAt)||''
             };
             Object.keys(b).sort().forEach(k=>{
               if(Object.prototype.hasOwnProperty.call(row,k)||k==='id')return;
@@ -437,10 +446,19 @@ input::placeholder,textarea::placeholder{color:#8798a8}
             });
             return row;
           });
-          const ws=XLSX.utils.json_to_sheet(rows);
-          ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(36,Math.max(14,k.length+3))}));
-          const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'All Bookings');
-          XLSX.writeFile(wb,'Mera-Transporter-All-Bookings-'+new Date().toISOString().slice(0,10)+'.xlsx');
+          const wb=XLSX.utils.book_new();
+          const makeSheet=(data,name)=>{
+            const ws=XLSX.utils.json_to_sheet(data);
+            const headers=Object.keys(data[0]||{});
+            ws['!cols']=headers.map(k=>({wch:Math.min(36,Math.max(14,k.length+3))}));
+            if(data.length)ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length,c:headers.length-1}})};
+            XLSX.utils.book_append_sheet(wb,ws,name);
+          };
+          makeSheet(rows,'All Bookings');
+          makeSheet(rows.filter(r=>r['Booking Category']==='Pending'),'Pending');
+          makeSheet(rows.filter(r=>r['Booking Category']==='Complete'),'Complete');
+          makeSheet(rows.filter(r=>r['Booking Category']==='Cancel'),'Cancelled');
+          XLSX.writeFile(wb,'Mera-Transporter-Bookings-'+new Date().toISOString().slice(0,10)+'.xlsx');
         }
         function isFreshDriverLocation(d){
           if(d.sharing!==true||!d.updatedAt)return false;
