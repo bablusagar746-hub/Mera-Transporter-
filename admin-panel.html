@@ -178,6 +178,8 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 .payment-form input,.payment-form select,.payment-toolbar select{background:#fff!important;color:#20384d!important}
 .live-action{background:#eaf3fa!important;color:#21435e!important;border-color:#cbdce9!important}
 
+
+.cod-flow-action{width:100%;text-align:left;cursor:pointer;background:transparent;color:inherit;border:0;font:inherit;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:12px 0}.cod-flow-action:hover{background:rgba(8,121,189,.06)}.cod-flow-action .vehicle-info{display:block;flex:1}.cod-flow-action .vehicle-info .name,.cod-flow-action .vehicle-info .plate{display:block}.cod-flow-open{font-size:.75rem;color:var(--primary);font-weight:700;white-space:nowrap}.cod-flow-modal{position:fixed;inset:0;z-index:99999;background:rgba(10,25,40,.62);display:grid;place-items:center;padding:14px}.cod-flow-modal[hidden]{display:none}.cod-flow-dialog{width:min(1100px,100%);max-height:88vh;overflow:auto;background:#fff;color:#20384d;border-radius:16px;padding:16px;box-shadow:0 20px 70px #0004}.cod-flow-head,.cod-flow-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.cod-flow-head h3{margin:0}.cod-flow-head p{margin:5px 0;color:#607487}.cod-flow-dialog table{min-width:780px}.cod-flow-dialog th,.cod-flow-dialog td{color:#20384d;border-bottom:1px solid #e0e7ee;padding:10px;text-align:left}.cod-flow-tools{margin:12px 0}@media(max-width:600px){.cod-flow-dialog{padding:12px}.cod-flow-action{gap:8px}.cod-flow-open{font-size:.68rem}}
 </style>
 </head>
 <body><div id="authBoot">Mera Transporter — Admin Account जाँचा जा रहा है…</div>
@@ -263,12 +265,13 @@ input::placeholder,textarea::placeholder{color:#8798a8}
             <div class="two-col" style="margin-top:20px;">
                 <div class="glass">
                     <h3 class="fw-600">COD Collection Flow</h3>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-hourglass-half"></i></div><div class="vehicle-info"><div class="name">Pending</div><div class="plate">Customer ne abhi payment nahi diya</div></div><span class="pay-pill pending">Pending</span></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-hand-holding-dollar"></i></div><div class="vehicle-info"><div class="name">Driver Received</div><div class="plate">Customer ne driver ko diya; driver ke paas cash/UPI</div></div><span class="pay-pill driver">With Driver</span></div>
-                    <div class="vehicle-item"><div class="vehicle-icon"><i class="fas fa-building-columns"></i></div><div class="vehicle-info"><div class="name">Office Deposited</div><div class="plate">Driver ne office mein jama kar diya</div></div><span class="pay-pill office">Deposited</span></div>
+                    <button type="button" class="vehicle-item cod-flow-action" data-cod-flow="pending"><span class="vehicle-icon"><i class="fas fa-hourglass-half"></i></span><span class="vehicle-info"><span class="name">Pending</span><span class="plate">Customer ne abhi payment nahi diya</span></span><span class="pay-pill pending">Pending</span><span class="cod-flow-open">Details ↓</span></button>
+                    <button type="button" class="vehicle-item cod-flow-action" data-cod-flow="driver"><span class="vehicle-icon"><i class="fas fa-hand-holding-dollar"></i></span><span class="vehicle-info"><span class="name">Driver Received</span><span class="plate">Customer ne driver ko diya; driver ke paas cash/UPI</span></span><span class="pay-pill driver">With Driver</span><span class="cod-flow-open">Details ↓</span></button>
+                    <button type="button" class="vehicle-item cod-flow-action" data-cod-flow="office"><span class="vehicle-icon"><i class="fas fa-building-columns"></i></span><span class="vehicle-info"><span class="name">Office Deposited</span><span class="plate">Driver ne office mein jama kar diya</span></span><span class="pay-pill office">Deposited</span><span class="cod-flow-open">Details ↓</span></button>
                     <p class="payment-note">Driver Received ko Office Deposited karne par amount driver balance se office collection mein transfer hoga.</p>
                 </div>
             </div>
+<div id="codFlowModal" class="cod-flow-modal" hidden><div class="cod-flow-dialog"><div class="cod-flow-head"><div><h3 id="codFlowTitle">COD Details</h3><p id="codFlowSummary"></p></div><button type="button" id="codFlowClose" class="pay-btn secondary">बंद करें ✕</button></div><div class="cod-flow-tools"><button type="button" id="codFlowExcel" class="pay-btn success">Excel डाउनलोड करें</button></div><div class="table-wrap"><table><thead><tr><th>Booking ID</th><th>Customer</th><th>Mobile</th><th>Driver</th><th>Amount</th><th>Mode</th><th>Status</th><th>Date</th></tr></thead><tbody id="codFlowRows"></tbody></table></div></div></div>
             <div class="glass">
                 <div class="payment-toolbar mb-4"><h3 class="fw-600">Recent Transactions</h3><select id="paymentFilter"><option value="all">All Transactions</option><option value="pending">Pending</option><option value="driver">Driver Received</option><option value="office">Office Deposited</option><option value="paid">Online Received</option></select></div>
                 <div class="table-wrap"><table><thead><tr><th>Booking ID</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead><tbody id="paymentRows"><tr><td colspan="6" class="empty-row">Abhi koi transaction nahi hai. Upar Add Payment Record se shuru karein.</td></tr></tbody></table></div>
@@ -667,6 +670,35 @@ function liveTruckIcon(d){
         keepAdminOpen();
       });
     })();
-    </script>
+    
+// COD Collection Flow detail view and Excel export (read-only; no Firestore writes).
+let activeCodFlowRows=[],activeCodFlowName='';
+function codFlowDate(v){if(!v)return '';const d=v.toDate?v.toDate():(v.seconds?new Date(v.seconds*1000):new Date(v));return isNaN(d.getTime())?'':d.toLocaleString('en-IN');}
+function codFlowRecords(type){
+ if(type==='pending')return allLiveBookings.filter(b=>String(b.paymentMode||b.paymentMethod||'').toLowerCase().includes('cod')&&Number(b.remainingAmount!==undefined?b.remainingAmount:b.fare||0)>0).map(b=>({booking:b.bookingNo||b.bookingId||b.id,customer:b.customerName||b.customer||'',phone:b.customerPhone||b.phone||'',driver:b.driverName||'',amount:Number(b.remainingAmount!==undefined?b.remainingAmount:b.fare||0),mode:b.paymentMode||b.paymentMethod||'COD',status:'Pending',date:codFlowDate(b.createdAt||b.bookingTime)}));
+ return allCodCollections.filter(c=>type==='office'?c.settlementStatus==='settled':c.settlementStatus!=='settled').map(c=>({booking:c.bookingNo||c.bookingId||c.id,customer:c.customerName||'Customer',phone:c.customerPhone||'',driver:c.driverName||c.driverPhone||'',amount:Number(c.amount||0),mode:c.paymentMethod||c.paymentMode||'COD',status:type==='office'?'Office Deposited':'Driver Received',date:codFlowDate(type==='office'?(c.settledAt||c.collectedAt||c.createdAt):(c.collectedAt||c.createdAt))}));
+}
+function openCodFlow(type){
+ const names={pending:'Pending — Customer से बाकी',driver:'Driver Received — Driver के पास',office:'Office Deposited — Office में जमा'};
+ activeCodFlowName=names[type]||'COD Details';activeCodFlowRows=codFlowRecords(type);
+ $id('codFlowTitle').textContent=activeCodFlowName;
+ const total=activeCodFlowRows.reduce((n,r)=>n+Number(r.amount||0),0);
+ $id('codFlowSummary').textContent=activeCodFlowRows.length+' रिकॉर्ड · कुल '+money(total);
+ $id('codFlowRows').innerHTML=activeCodFlowRows.length?activeCodFlowRows.map(r=>'<tr><td>#'+safeLive(r.booking)+'</td><td>'+safeLive(r.customer)+'</td><td>'+safeLive(r.phone||'—')+'</td><td>'+safeLive(r.driver||'—')+'</td><td>'+money(r.amount)+'</td><td>'+safeLive(r.mode)+'</td><td>'+safeLive(r.status)+'</td><td>'+safeLive(r.date||'—')+'</td></tr>').join(''):'<tr><td colspan="8" class="empty-row">इस श्रेणी में अभी कोई रिकॉर्ड नहीं है।</td></tr>';
+ $id('codFlowModal').hidden=false;
+}
+document.querySelectorAll('[data-cod-flow]').forEach(btn=>btn.addEventListener('click',()=>openCodFlow(btn.dataset.codFlow)));
+$id('codFlowClose').addEventListener('click',()=>$id('codFlowModal').hidden=true);
+$id('codFlowModal').addEventListener('click',e=>{if(e.target===$id('codFlowModal'))$id('codFlowModal').hidden=true;});
+$id('codFlowExcel').addEventListener('click',()=>{
+ const headers=['Booking ID','Customer','Mobile','Driver','Amount INR','Payment Mode','Status','Date'];
+ const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const table='<table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+activeCodFlowRows.map(r=>'<tr>'+[r.booking,r.customer,r.phone,r.driver,r.amount,r.mode,r.status,r.date].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const html='<html><head><meta charset="UTF-8"></head><body><h2>'+esc(activeCodFlowName)+'</h2>'+table+'</body></html>';
+ const blob=new Blob(['\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mera-Transporter-COD-'+activeCodFlowName.replace(/[^a-zA-Z0-9]+/g,'-')+'.xls';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+
+</script>
 </body>
 </html>
