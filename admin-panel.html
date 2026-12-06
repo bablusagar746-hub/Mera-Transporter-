@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         :root {
             --bg-deep:#0b1120; --bg-card:rgba(30,41,59,.65); --bg-sidebar:#0f172a;
@@ -691,12 +692,12 @@ document.querySelectorAll('[data-cod-flow]').forEach(btn=>btn.addEventListener('
 $id('codFlowClose').addEventListener('click',()=>$id('codFlowModal').hidden=true);
 $id('codFlowModal').addEventListener('click',e=>{if(e.target===$id('codFlowModal'))$id('codFlowModal').hidden=true;});
 $id('codFlowExcel').addEventListener('click',()=>{
- const headers=['Booking ID','Customer','Mobile','Driver','Amount INR','Payment Mode','Status','Date'];
- const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- const table='<table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+activeCodFlowRows.map(r=>'<tr>'+[r.booking,r.customer,r.phone,r.driver,r.amount,r.mode,r.status,r.date].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
- const html='<html><head><meta charset="UTF-8"></head><body><h2>'+esc(activeCodFlowName)+'</h2>'+table+'</body></html>';
- const blob=new Blob(['\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8;'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mera-Transporter-COD-'+activeCodFlowName.replace(/[^a-zA-Z0-9]+/g,'-')+'.xls';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ if(!window.XLSX){alert('Excel library load नहीं हुई। Internet चालू करके दोबारा कोशिश करें।');return;}
+ const rows=activeCodFlowRows.map(r=>({'Booking ID':r.booking,'Customer':r.customer,'Mobile':r.phone,'Driver':r.driver,'Amount INR':Number(r.amount||0),'Payment Mode':r.mode,'Status':r.status,'Date':r.date}));
+ const ws=XLSX.utils.json_to_sheet(rows,{header:['Booking ID','Customer','Mobile','Driver','Amount INR','Payment Mode','Status','Date']});
+ ws['!cols']=[{wch:18},{wch:24},{wch:16},{wch:22},{wch:14},{wch:18},{wch:20},{wch:22}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'COD Details');
+ XLSX.writeFile(wb,'Mera-Transporter-COD-'+activeCodFlowName.replace(/[^a-zA-Z0-9]+/g,'-')+'.xlsx');
 });
 
 </script>
