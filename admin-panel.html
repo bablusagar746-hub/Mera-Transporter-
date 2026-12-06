@@ -473,11 +473,21 @@ function liveTruckIcon(d){
           allLiveDrivers.forEach(d=>{
             const phoneKey=String(d.phone||d.phoneNumber||'').replace(/[^0-9]/g,'').slice(-10);
             const key=phoneKey||('doc:'+d.id);
-            const current=groups.get(key);
-            const score=x=>(x.id===x.uid?100:0)+(x.status==='approved'?10:0)+(x.name?2:0)+(x.vehicleNo?1:0);
-            if(!current||score(d)>score(current))groups.set(key,d);
+            if(!groups.has(key))groups.set(key,[]);
+            groups.get(key).push(d);
           });
-          return [...groups.values()];
+          return [...groups.values()].map(records=>{
+            // Keep the canonical profile record, but take online state from the
+            // most recently updated presence record for this same phone.
+            const score=x=>(x.id===x.uid?100:0)+(x.status==='approved'?10:0)+(x.name?2:0)+(x.vehicleNo?1:0);
+            const profile=records.reduce((best,x)=>!best||score(x)>score(best)?x:best,null);
+            const stamp=x=>{
+              const v=x.heartbeatAt||x.onlineUpdatedAt||x.updatedAt;
+              return v?.toDate?v.toDate().getTime():new Date(v||0).getTime()||0;
+            };
+            const presence=records.reduce((best,x)=>!best||stamp(x)>stamp(best)?x:best,null);
+            return {...profile,online:presence?.online===true,heartbeatAt:presence?.heartbeatAt||null,onlineUpdatedAt:presence?.onlineUpdatedAt||profile.onlineUpdatedAt||null};
+          });
         }
         function renderLiveDrivers(){
           const uniqueDrivers=uniqueDriverRecords();
