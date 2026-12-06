@@ -44,16 +44,16 @@
 /* All six dashboard tiles use the same size; revenue content fits inside its tile */
 #homeStatsGrid{
  grid-template-columns:repeat(2,minmax(0,1fr))!important;
- grid-template-rows:repeat(3,224px)!important;
- grid-auto-rows:224px!important;
+ grid-template-rows:repeat(3,190px)!important;
+ grid-auto-rows:190px!important;
  align-items:stretch!important;
 }
 #homeStatsGrid>.stat-card{
- height:224px!important;min-height:224px!important;max-height:224px!important;
+ height:190px!important;min-height:190px!important;max-height:190px!important;
  box-sizing:border-box!important;align-self:stretch!important;overflow:hidden!important;
 }
 #homeStatsGrid>#homeRevenueCard{
- height:224px!important;min-height:224px!important;max-height:224px!important;
+ height:190px!important;min-height:190px!important;max-height:190px!important;
  padding:10px 12px!important;gap:4px!important;justify-content:space-between!important;
 }
 #homeStatsGrid>#homeRevenueCard .revenue-card-top{min-height:28px!important}
@@ -68,8 +68,8 @@
 #homeStatsGrid>#homeRevenueCard .revenue-card-footer{padding-top:4px!important;font-size:.57rem!important;line-height:1!important}
 #homeStatsGrid>#homeRevenueCard .revenue-card-footer b{font-size:.68rem!important}
 @media(max-width:480px){
- #homeStatsGrid{grid-template-rows:repeat(3,224px)!important}
- #homeStatsGrid>.stat-card{height:224px!important;min-height:224px!important;max-height:224px!important}
+ #homeStatsGrid{grid-template-rows:repeat(3,190px)!important}
+ #homeStatsGrid>.stat-card{height:190px!important;min-height:190px!important;max-height:190px!important}
 }
         .home-live-preview{margin:16px 0 18px;padding:16px;border-radius:20px;overflow:hidden}
         .home-live-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
@@ -260,7 +260,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 
 /* Keep revenue tile the same compact height as neighboring dashboard tiles */
 #homeStatsGrid #homeRevenueCard{
- height:224px!important;min-height:224px!important;max-height:224px!important;
+ height:190px!important;min-height:190px!important;max-height:190px!important;
  box-sizing:border-box!important;overflow:hidden!important;padding:12px 13px!important;
  gap:5px!important;justify-content:space-between!important;align-self:start!important;
 }
@@ -277,7 +277,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
 #homeStatsGrid #homeRevenueCard .revenue-card-footer{padding-top:5px!important;font-size:.61rem!important;line-height:1.1!important}
 #homeStatsGrid #homeRevenueCard .revenue-card-footer b{font-size:.75rem!important}
 @media(max-width:480px){
- #homeStatsGrid #homeRevenueCard{height:224px!important;min-height:224px!important;max-height:224px!important}
+ #homeStatsGrid #homeRevenueCard{height:190px!important;min-height:190px!important;max-height:190px!important}
  #homeStatsGrid #homeRevenueCard>div[style*="display:grid"]{font-size:.58rem!important}
  #homeStatsGrid #homeRevenueCard>div[style*="display:grid"] b{font-size:.68rem!important}
 }
@@ -325,7 +325,7 @@ input::placeholder,textarea::placeholder{color:#8798a8}
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="completed-bookings" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(34,197,94,.12);color:var(--success);"><i class="fas fa-circle-check"></i></div><div class="label">Booking Completed</div><div class="value" id="homeCompletedBookings">0</div><div class="change">Completed / Delivered</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="customers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(168,85,247,.12);color:#a855f7;"><i class="fas fa-mobile-screen-button"></i></div><div class="label">Customer App Users</div><div class="value" id="homeCustomerUsers">0</div><div class="change">Registered customer accounts</div></div>
                 <div class="glass stat-card dashboard-counter-card" data-counter-action="all-drivers" role="button" tabindex="0""><div class="icon-circle" style="background:rgba(234,179,8,.12);color:var(--warning);"><i class="fas fa-id-card"></i></div><div class="label">Total Drivers</div><div class="value" id="homeTotalDrivers">0</div><div class="change">All registered drivers</div></div>
-                <div class="glass stat-card revenue-stat-card dashboard-counter-card" id="homeRevenueCard" data-counter-action="revenue" role="button" tabindex="0" style="height:224px!important;min-height:224px!important;max-height:224px!important;box-sizing:border-box!important;align-self:start!important;overflow:hidden!important;"><div class="revenue-card-top"><div class="revenue-card-icon"><i class="fas fa-wallet"></i></div><span class="revenue-live-pill"><span></span> TODAY</span></div><div class="revenue-card-label">आज की जमा कमाई</div><div class="revenue-card-amount" id="homeDailyRevenue">₹0</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;position:relative;z-index:1;font-size:.68rem;color:#ddd6fe"><div>कुल Collected<br><b id="homeTotalCollected">₹0</b></div><div>Payment Pending<br><b id="homePendingAmount">₹0</b></div><div>Driver के पास COD<br><b id="homeWithDriverAmount">₹0</b></div><div>Office जमा<br><b id="homeOfficeAmount">₹0</b></div></div><div class="revenue-card-footer"><span><i class="fas fa-check-circle"></i> Completed trips</span><b id="homeDailyCompletedCount">0</b></div><div class="revenue-card-glow"></div></div>
+                <div class="glass stat-card revenue-stat-card dashboard-counter-card" id="homeRevenueCard" data-counter-action="revenue" role="button" tabindex="0" style="height:190px!important;min-height:190px!important;max-height:190px!important;box-sizing:border-box!important;align-self:start!important;overflow:hidden!important;"><div class="revenue-card-top"><div class="revenue-card-icon"><i class="fas fa-wallet"></i></div><span class="revenue-live-pill"><span></span> TODAY</span></div><div class="revenue-card-label">आज की जमा कमाई</div><div class="revenue-card-amount" id="homeDailyRevenue">₹0</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;position:relative;z-index:1;font-size:.68rem;color:#ddd6fe"><div>कुल Collected<br><b id="homeTotalCollected">₹0</b></div><div>Payment Pending<br><b id="homePendingAmount">₹0</b></div><div>Driver के पास COD<br><b id="homeWithDriverAmount">₹0</b></div><div>Office जमा<br><b id="homeOfficeAmount">₹0</b></div></div><div class="revenue-card-footer"><span><i class="fas fa-check-circle"></i> Completed trips</span><b id="homeDailyCompletedCount">0</b></div><div class="revenue-card-glow"></div></div>
             </div>
             <section class="glass home-live-preview" id="homeLivePreview">
                 <div class="home-live-preview-head"><div><span class="home-live-kicker"><span></span> LIVE FLEET</span><h2><i class="fas fa-truck-fast"></i> Live Vehicle Tracking</h2><p>अभी चल रही गाड़ी की live location और सफर देखें</p></div><button type="button" class="home-live-open" id="openFullLiveTracking">पूरा Map <i class="fas fa-arrow-right"></i></button></div>
