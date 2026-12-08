@@ -5,7 +5,7 @@
   "description": "Book transport with Mera Transporter",
   "lang": "hi-IN",
   "start_url": "./customer.html",
-  "scope": "./",
+  "scope": "./customer.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#08243d",
