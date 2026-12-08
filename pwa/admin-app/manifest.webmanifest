@@ -1,0 +1,21 @@
+{
+  "id": "./admin-app-standalone",
+  "name": "Mera Transporter Admin",
+  "short_name": "MT Admin",
+  "description": "Admin dashboard app",
+  "lang": "hi-IN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fa",
+  "theme_color": "#f3f6fa",
+  "icons": [
+    {
+      "src": "../icons/mt-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
