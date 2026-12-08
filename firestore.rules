@@ -154,7 +154,7 @@ service cloud.firestore {
 
         (isDriver() &&
           resource.data.driverPhone == request.auth.token.phone_number &&
-          (resource.data.driverUid == null || resource.data.driverUid == request.auth.uid) &&
+          (!('driverUid' in resource.data) || resource.data.driverUid == null || resource.data.driverUid == request.auth.uid) &&
           request.resource.data.driverUid == request.auth.uid &&
           request.resource.data.driverPhone == resource.data.driverPhone &&
           (
