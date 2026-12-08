@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08243d">
+<title>Mera Transporter Customer</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08243d}
+iframe{display:block;border:0;width:100%;height:100%;height:100dvh;background:#08243d}
+</style>
+</head>
+<body>
+<iframe title="Mera Transporter Customer" src="../customer.html" allow="geolocation; camera; microphone; fullscreen" allowfullscreen></iframe>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(e=>console.error("PWA service worker:",e)));}
+</script>
+</body>
+</html>
