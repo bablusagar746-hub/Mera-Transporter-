@@ -160,11 +160,13 @@ label{color:#40566b}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,RecaptchaVerifier,signInWithPhoneNumber,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,setDoc,getDoc,getDocFromServer,collection,getDocs,query,where,runTransaction,serverTimestamp,addDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 const firebaseConfig={apiKey:"AIzaSyC848_kwF1IQ6gu5kKF1AaSWO3C6ZJt5SA",authDomain:"mera-transporter-65126.firebaseapp.com",projectId:"mera-transporter-65126",storageBucket:"mera-transporter-65126.firebasestorage.app",messagingSenderId:"2151147950",appId:"1:2151147950:web:130d74af091ea35581803f"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),storage=getStorage(fb);
+// Keep driver Firebase login persistent across page refreshes and PWA restarts.
+try{await setPersistence(auth,browserLocalPersistence);}catch(e){console.error("Driver auth persistence setup failed:",e);}
 const $=id=>document.getElementById(id);let confirmation=null,recaptcha=null,driverProfileUnsub=null,sessionUnsub=null,activeSessionId=null,driver={},allBookings=[],filter="all",selectedPhoto=null,availableUnsub=null,locationWatch=null,alertAudio=null,knownAvailable=new Set(),alertsEnabled=false,locationPermissionGranted=false;
 let freshDriverLoginRequested=false,driverHeartbeatTimer=null,driverIsOnline=false,ownBookingsUnsub=null,ownPhoneBookingsUnsub=null,currentOffer=null,offerAccepting=false,offerRingTimer=null,cancelAlertTimer=null,cancelAlertBookingId="";
 async function setDriverPresence(isOnline){
