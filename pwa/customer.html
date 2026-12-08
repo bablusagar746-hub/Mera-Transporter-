@@ -333,7 +333,7 @@ function startMyBookings(user){
    }else if(tracked){if(customerCurrentView==='tracking')renderTracking(tracked);}
   }
  };
- customerBookingQueries.forEach((query,index)=>{const unsub=query.onSnapshot(s=>{queryResults[index]=s;queryReady[index]=true;refreshMergedBookings();},e=>{queryErrors[index]=e.message;queryReady[index]=true;refreshMergedBookings();});queryUnsubs.push(unsub);});
+ customerBookingQueries.forEach((query,index)=>{const unsub=query.onSnapshot({includeMetadataChanges:true},s=>{queryResults[index]=s;queryReady[index]=!s.metadata.fromCache;refreshMergedBookings();},e=>{queryErrors[index]=e.message;queryReady[index]=true;refreshMergedBookings();});queryUnsubs.push(unsub);});
  myBookingUnsub=()=>queryUnsubs.forEach(fn=>{try{fn();}catch(e){}});
 }
 function openTracking(id){trackingBookingId=id;localStorage.setItem('mtTrackingBookingId',id);showCustomerView('tracking');db.collection('bookings').doc(id).get().then(s=>{if(s.exists)renderTracking({id:s.id,...s.data()});});}
