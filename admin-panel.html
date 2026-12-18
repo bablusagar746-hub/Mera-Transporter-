@@ -623,6 +623,11 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
             .then(response=>{if(!response.ok)throw new Error('Address lookup failed');return response.json();})
             .finally(()=>clearTimeout(timer));
         }
+        function driverAddressDistanceMeters(lat1,lon1,lat2,lon2){
+          const rad=Math.PI/180,dLat=(lat2-lat1)*rad,dLon=(lon2-lon1)*rad;
+          const a=Math.sin(dLat/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+          return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+        }
         function loadDriverAddress(d){
           const lat=Number(d.latitude),lon=Number(d.longitude),key=lat.toFixed(5)+','+lon.toFixed(5);
           if(!Number.isFinite(lat)||!Number.isFinite(lon)){updateDriverAddressViews(d,'GPS Coordinates उपलब्ध नहीं');return;}
@@ -630,24 +635,31 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
           if(driverAddressPending.has(key))return;
           driverAddressPending.add(key);
           const photon='https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&lang=en';
-          const bigData='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=hi';
           fetchDriverAddressJson(photon).then(data=>{
-              const features=Array.isArray(data?.features)?data.features:[];
-              const preferred=features.find(f=>f?.properties&&(f.properties.street||f.properties.housenumber));
-              const p=(preferred||features[0])?.properties;
-              const address=formatDriverAddress(p);
-              if(address)return address;
-              throw new Error('Photon returned no address');
-            })
-            .catch(()=>fetchDriverAddressJson(bigData))
-            .then(result=>{
-              const address=typeof result==='string'?result:formatDriverAddress(result);
-              const finalAddress=address||'इस जगह का सड़क पता उपलब्ध नहीं';
-              driverAddressCache.set(key,finalAddress);
-              updateDriverAddressViews(d,finalAddress);
-            })
-            .catch(()=>{updateDriverAddressViews(d,'पता लोड नहीं हुआ — GPS Coordinates नीचे देखें');})
-            .finally(()=>driverAddressPending.delete(key));
+              const features=(Array.isArray(data?.features)?data.features:[]).map(feature=>{
+                const coords=feature?.geometry?.coordinates;
+                if(!Array.isArray(coords)||coords.length<2)return null;
+                const featureLon=Number(coords[0]),featureLat=Number(coords[1]);
+                if(!Number.isFinite(featureLat)||!Number.isFinite(featureLon))return null;
+                return {properties:feature.properties||{},distance:driverAddressDistanceMeters(lat,lon,featureLat,featureLon)};
+              }).filter(feature=>feature&&feature.distance<=500&&formatDriverAddress(feature.properties));
+              features.sort((a,b)=>{
+                const aStreet=!!(a.properties.street||a.properties.housenumber),bStreet=!!(b.properties.street||b.properties.housenumber);
+                if(aStreet!==bStreet)return aStreet?-1:1;
+                return a.distance-b.distance;
+              });
+              if(!features.length)throw new Error('No nearby address within 500m');
+              const address=formatDriverAddress(features[0].properties);
+              if(!address)throw new Error('Nearby address unavailable');
+              return address;
+            }).then(address=>{
+              driverAddressCache.set(key,address);
+              updateDriverAddressViews(d,address);
+            }).catch(()=>{
+              const unavailable='500 मीटर के अंदर सड़क का पता उपलब्ध नहीं — GPS Coordinates देखें';
+              driverAddressCache.set(key,unavailable);
+              updateDriverAddressViews(d,unavailable);
+            }).finally(()=>driverAddressPending.delete(key));
         }
         function updateDriverAddressViews(d,address){
           const key=driverAddressKey(d),marker=trackingMarkers.get(d.id);
