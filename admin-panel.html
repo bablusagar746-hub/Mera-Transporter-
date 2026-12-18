@@ -612,7 +612,8 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
         function formatDriverAddress(p){
           if(!p)return '';
           const admin=Array.isArray(p.localityInfo?.administrative)?p.localityInfo.administrative.map(x=>x.name):[];
-          const parts=[p.name,p.street,p.suburb,p.neighbourhood,p.village,p.town,p.city,p.locality,p.county,p.district,p.state_district,p.state,p.principalSubdivision,p.postcode,p.country,...admin];
+          const street=[p.housenumber,p.street].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
+          const parts=[street,p.suburb,p.neighbourhood,p.village,p.town,p.city,p.locality,p.district,p.county,p.state_district,p.state,p.principalSubdivision,p.postcode,p.country,...admin];
           return [...new Set(parts.map(x=>String(x||'').trim()).filter(Boolean))].join(', ');
         }
         function loadDriverAddress(d){
@@ -624,7 +625,9 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
           const bigData='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=hi';
           fetch(photon).then(r=>{if(!r.ok)throw new Error('Photon lookup failed');return r.json();})
             .then(data=>{
-              const p=data&&data.features&&data.features[0]&&data.features[0].properties;
+              const features=Array.isArray(data?.features)?data.features:[];
+              const preferred=features.find(f=>f?.properties&&(f.properties.street||f.properties.housenumber));
+              const p=(preferred||features[0])?.properties;
               const address=formatDriverAddress(p);
               if(address)return address;
               throw new Error('Photon returned no address');
