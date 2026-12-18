@@ -611,9 +611,8 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
         function driverAddressKey(d){return String(d.id||'driver').replace(/[^a-zA-Z0-9_-]/g,'_');}
         function formatDriverAddress(p){
           if(!p)return '';
-          const admin=Array.isArray(p.localityInfo?.administrative)?p.localityInfo.administrative.map(x=>x.name):[];
           const street=[p.housenumber,p.street].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
-          const parts=[street,p.suburb,p.neighbourhood,p.village,p.town,p.city,p.locality,p.district,p.county,p.state_district,p.state,p.principalSubdivision,p.postcode,p.country,...admin];
+          const parts=[street,p.neighbourhood,p.suburb,p.village,p.locality];
           return [...new Set(parts.map(x=>String(x||'').trim()).filter(Boolean))].join(', ');
         }
         function fetchDriverAddressJson(url,timeoutMs=7000){
@@ -642,14 +641,14 @@ let adminUser=null,allLiveBookings=[],allLivePayments=[],allLiveDrivers=[],allLi
                 const featureLon=Number(coords[0]),featureLat=Number(coords[1]);
                 if(!Number.isFinite(featureLat)||!Number.isFinite(featureLon))return null;
                 return {properties:feature.properties||{},distance:driverAddressDistanceMeters(lat,lon,featureLat,featureLon)};
-              }).filter(feature=>feature&&feature.distance<=500&&formatDriverAddress(feature.properties));
-              features.sort((a,b)=>{
-                const aStreet=!!(a.properties.street||a.properties.housenumber),bStreet=!!(b.properties.street||b.properties.housenumber);
-                if(aStreet!==bStreet)return aStreet?-1:1;
-                return a.distance-b.distance;
-              });
-              if(!features.length)throw new Error('No nearby address within 500m');
-              const address=formatDriverAddress(features[0].properties);
+              }).filter(feature=>feature&&feature.distance<=500);
+              const nearbyRoads=features.filter(feature=>feature.distance<=100&&(feature.properties.street||feature.properties.housenumber)&&formatDriverAddress(feature.properties));
+              nearbyRoads.sort((a,b)=>a.distance-b.distance);
+              const nearbyPlaces=features.filter(feature=>feature.distance<=100&&formatDriverAddress(feature.properties));
+              nearbyPlaces.sort((a,b)=>a.distance-b.distance);
+              const chosen=nearbyRoads[0]||nearbyPlaces[0];
+              if(!chosen)throw new Error('No precise street or locality within 100m');
+              const address=formatDriverAddress(chosen.properties);
               if(!address)throw new Error('Nearby address unavailable');
               return address;
             }).then(address=>{
